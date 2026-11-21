@@ -1,5 +1,29 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.4.9 — 10 Nov 2026
+<!-- EDGEIQ Journal v5.4.11 — 21 Nov 2026
+     v5.4.11 — TRADEIFY MIAMI. Marc 21 Nov 2026: "Can we add the tradeify miami accounts".
+       · Miami Evaluation (V2, current) 10K / 25K / 50K, Miami Evaluation (V1, accounts bought
+         under the old rules) 10K / 25K / 50K, Miami Sim Funded 10K / 25K / 50K, Miami Live.
+       · Micros only. STATIC drawdown — the floor never moves, even after payouts. Daily loss
+         limit is OPTIONAL at purchase and SOFT (pauses the day, never fails the account), so it
+         is dllOpt: set it on the account if you bought it. No consistency rule, no minimum days.
+       · $12,000 lifetime payout cap across ALL Miami accounts — hitting it closes funded Miami
+         and pauses every other Tradeify account you hold, Select and Lightning included.
+       · Source: a Nov 2026 summary of Tradeify's Miami pages (Tradeify's own Miami FAQ would
+         not load). V1 25K $2,500 target matches a second listing. UNVERIFIED until checked on
+         the dashboard; V1 50K target and 10K/25K sim-funded contract caps not published.
+     v5.4.10 — 21 Nov 2026
+     v5.4.10 — FULL TOPSTEP + TRADEIFY CATALOG. Marc 21 Nov 2026: "add all of Topstep and
+     tradeify accounts". Every product either firm sells is now pickable on ACCOUNTS → add.
+       · Tradeify: Growth Evaluation 25K–150K (new); Select Evaluation 300K (new).
+       · Topstep Labs: Static Combines 50K / 100K / 150K, $250K Freedom, $50K Daily Payouts+
+         (EOD and Static), and the one-time Challenges ($100 Launchpad to $6K).
+       · A product whose contract cap is not published (Select 300K) shows "not published —
+         set it on the account card" instead of a made-up number.
+       · Sources, read 21 Nov 2026: Topstep "Topstep Labs — The Basics"; Tradeify "Growth
+         Evaluation Accounts"; Select 300K from a Nov 2026 third-party summary (Tradeify's own
+         300K page would not load). Every preset stays UNVERIFIED until checked on the dashboard.
+     Nothing else changes: scoring, tags, the ceiling and the three metrics are untouched.
+     v5.4.9 — 10 Nov 2026
      v5.4.9 — BAR-2 SWEEP. Marc 10 Nov 2026, 13:00 ET: "yes add it".
      From the MNQ/MES 15m test (73 days): 3BRs whose bar 2 made NO new session high/low
      carried nearly all the losses (-16R to -20R); bar 2 sweeping the session extreme was the
@@ -58,7 +82,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.4.9</title>
+<title>EDGEIQ — Journal v5.4.11</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -225,7 +249,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.4.9</div>
+    <div class="chip" title="build version">v5.4.11</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -1019,7 +1043,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
    that auto-fills a wrong buffer is worse than no catalog, so a preset is shown
    but stays flagged until it is confirmed against the firm's own screen.
    ═══════════════════════════════════════════════════════════════════════════ */
-const CATALOG_DATE='2026-10-22';
+const CATALOG_DATE='2026-11-21';
 
 /* buffer  — trailing max drawdown. The number that actually ends the account.
    dll     — the FIRM's daily loss limit, 0 = none. Never a risk control: on the
@@ -1042,6 +1066,32 @@ const PRODUCTS={
   'Tradeify|Select Evaluation|100K':{buffer:3000,dll:0,minis:8, micros:80, scale:null,consist:[40,'total'],target:6000},
   'Tradeify|Select Evaluation|150K':{buffer:4500,dll:0,minis:12,micros:120,scale:null,consist:[40,'total'],target:9000},
 
+  /* [v5.4.10] Select 300K — target, drawdown, daily limit and consistency from a Nov 2026
+     summary of the "V2" rules (300K bought from 27 Aug 2026). Contract cap NOT published in
+     anything readable — minis/micros 0 means "unknown": set Max contracts on the account card. */
+  'Tradeify|Select Evaluation|300K':{buffer:8000,dll:4000,minis:0,micros:0,scale:null,consist:[40,'total'],target:14000,note:'Contract cap not published — read it off the dashboard and set Max contracts on the account card. Funded (Flex) 300K: 5 winning days of $750+, payout cap $10,000.'},
+
+  /* [v5.4.10] Growth Evaluation — Tradeify help centre, read 21 Nov 2026. EOD trailing
+     drawdown enforced in real time; the daily limit is a SOFT breach (day ends, account
+     lives); no consistency rule; 1 day minimum. Bought before 12 Sep 2025: 5/10/15 minis. */
+  'Tradeify|Growth Evaluation|25K' :{buffer:1000,dll:600, minis:1, micros:10, scale:null,consist:[0,''],target:1500,note:'Daily loss limit is a soft breach — it ends the day, not the account.'},
+  'Tradeify|Growth Evaluation|50K' :{buffer:2000,dll:1250,minis:4, micros:40, scale:null,consist:[0,''],target:3000,note:'Daily loss limit is a soft breach — it ends the day, not the account.'},
+  'Tradeify|Growth Evaluation|100K':{buffer:3500,dll:2500,minis:8, micros:80, scale:null,consist:[0,''],target:6000,note:'Daily loss limit is a soft breach — it ends the day, not the account.'},
+  'Tradeify|Growth Evaluation|150K':{buffer:5000,dll:3750,minis:12,micros:120,scale:null,consist:[0,''],target:9000,note:'Daily loss limit is a soft breach — it ends the day, not the account.'},
+
+  /* [v5.4.11] Miami — micros only, STATIC drawdown, optional soft DLL, no consistency,
+     no minimum days. V2 = current rules; V1 = accounts bought under the old rules. */
+  'Tradeify|Miami Evaluation (V2)|10K':{buffer:500, dll:300,dllOpt:true,minis:0,micros:10,scale:null,consist:[0,''],target:1000,static:true,note:'Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Evaluation (V2)|25K':{buffer:1000,dll:600,dllOpt:true,minis:0,micros:20,scale:null,consist:[0,''],target:2000,static:true,note:'Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Evaluation (V2)|50K':{buffer:1500,dll:900,dllOpt:true,minis:0,micros:30,scale:null,consist:[0,''],target:3500,static:true,note:'Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Evaluation (V1)|10K':{buffer:500, dll:300,dllOpt:true,minis:0,micros:5, scale:null,consist:[0,''],target:1250,static:true,note:'Old rules (75% split). Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Evaluation (V1)|25K':{buffer:1000,dll:600,dllOpt:true,minis:0,micros:10,scale:null,consist:[0,''],target:2500,static:true,note:'Old rules (75% split). Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Evaluation (V1)|50K':{buffer:1500,dll:900,dllOpt:true,minis:0,micros:20,scale:null,consist:[0,''],target:0,   static:true,note:'Old rules (75% split). V1 50K profit target not published — confirm on the dashboard. Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Sim Funded|10K'     :{buffer:500, dll:300,dllOpt:true,minis:0,micros:0, scale:null,consist:[0,''],target:200, static:true,note:'Contract cap not published — set Max contracts on the account card. Drawdown assumed equal to the evaluation. Payout any day profit is above $200; 80% split. Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Sim Funded|25K'     :{buffer:1000,dll:600,dllOpt:true,minis:0,micros:0, scale:null,consist:[0,''],target:400, static:true,note:'Contract cap not published — set Max contracts on the account card. Drawdown assumed equal to the evaluation. Payout any day profit is above $400; 80% split. Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Sim Funded|50K'     :{buffer:1500,dll:900,dllOpt:true,minis:0,micros:30,scale:null,consist:[0,''],target:600, static:true,note:'Payout any day profit is above $600; 80% split. Micros only. STATIC drawdown. Optional SOFT daily limit (pauses, never fails). $12,000 lifetime payout cap across ALL Miami accounts — hitting it pauses your other Tradeify accounts too.'},
+  'Tradeify|Miami Live|$1.5K'         :{buffer:1500,dll:0,  minis:0,micros:20,scale:null,consist:[0,''],target:250, static:true,note:'Live account: $1,500 static balance that cannot be withdrawn. 20 micros. 90/10 split, daily payouts from $250.'},
+
   'Tradeify|Select Flex|25K' :{buffer:1000,dll:0,minis:2, micros:20, scale:[[0,1],[1500,2]],                            consist:[0,''],target:0},
   'Tradeify|Select Flex|50K' :{buffer:2000,dll:0,minis:4, micros:40, scale:[[0,2],[1500,3],[2000,4]],                   consist:[0,''],target:0},
   'Tradeify|Select Flex|100K':{buffer:3000,dll:0,minis:8, micros:80, scale:[[0,3],[1500,4],[2000,5],[3000,8]],          consist:[0,''],target:0},
@@ -1058,6 +1108,22 @@ const PRODUCTS={
      open profit. Values read off the offer screen — UNVERIFIED until checked
      against the TopstepX dashboard, like every new account. */
   'Topstep|Trading Combine (Static)|25K':{buffer:1000,dll:500,minis:2,micros:20,scale:null,consist:[55,'target'],target:2000,static:true,note:'STATIC max loss — the $1,000 floor does not trail. Firm daily loss limit $500.'},
+  /* [v5.4.10] Topstep Labs drops — "Topstep Labs — The Basics", read 21 Nov 2026. Drops are
+     limited releases; a product listed here may no longer be on sale. Static = floor never trails. */
+  'Topstep|Trading Combine (Static)|50K' :{buffer:2000,dll:1000,minis:4, micros:40, scale:null,consist:[55,'target'],target:4000, static:true,note:'Labs drop #006. STATIC max loss. XFA payout cap $8,000.'},
+  'Topstep|Trading Combine (Static)|100K':{buffer:4000,dll:2000,minis:10,micros:100,scale:null,consist:[55,'target'],target:8000, static:true,note:'Labs drop #012. STATIC max loss. XFA payout cap $10,000.'},
+  'Topstep|Trading Combine (Static)|150K':{buffer:6000,dll:3000,minis:15,micros:150,scale:null,consist:[55,'target'],target:12000,static:true,note:'Labs drop #013. STATIC max loss. XFA payout cap $12,000.'},
+  'Topstep|Freedom Combine|250K'         :{buffer:10000,dll:5000,minis:25,micros:250,scale:null,consist:[55,'target'],target:15000,note:'Labs drop #002. Topstep does not say whether the $10,000 max loss is static or trailing ("structured like our Standard Trading Combines" — treated as trailing here). Payout cap $25,000.'},
+  'Topstep|Daily Payouts+ Combine (EOD)|50K'   :{buffer:2000,dll:1000,minis:5,micros:50,scale:null,consist:[55,'target'],target:3000,note:'Labs drop #010. End-of-day trailing max loss. $1,500 max per daily payout; $4,000 cap (5 winning days).'},
+  'Topstep|Daily Payouts+ Combine (Static)|50K':{buffer:2000,dll:1000,minis:5,micros:50,scale:null,consist:[55,'target'],target:4000,static:true,note:'Labs drop #011. STATIC max loss. $1,500 max per daily payout; $8,000 cap (5 winning days).'},
+  'Topstep|Challenge|Launchpad $100'     :{buffer:100, dll:0,minis:0,micros:1, scale:null,consist:[0,''],target:100, static:true,note:'One-time fixed $100 payout. 1 micro.'},
+  'Topstep|Challenge|$1.5K'              :{buffer:500, dll:0,minis:0,micros:2, scale:null,consist:[0,''],target:1500,static:true,note:'Labs drop #004. Fixed $1,500 payout, once. Micros only (2).'},
+  'Topstep|Challenge|$1.5K Powered Up'   :{buffer:500, dll:0,minis:2,micros:20,scale:null,consist:[0,''],target:1500,static:true,note:'Labs drop #007. Fixed $1,500 payout, once.'},
+  'Topstep|Challenge|$3K'                :{buffer:1000,dll:0,minis:1,micros:10,scale:null,consist:[0,''],target:3000,static:true,note:'Labs drop #003. Fixed $3,000 payout, once.'},
+  'Topstep|Challenge|$3K Undead'         :{buffer:1000,dll:0,minis:5,micros:50,scale:null,consist:[0,''],target:3000,static:true,note:'Labs drop #008. Fixed $3,000 payout, once.'},
+  'Topstep|Challenge|$3K Slasher'        :{buffer:500, dll:0,minis:2,micros:20,scale:null,consist:[0,''],target:3000,static:true,note:'Labs drop #009. Fixed $3,000 payout, once.'},
+  'Topstep|Challenge|$6K'                :{buffer:2000,dll:0,minis:1,micros:10,scale:null,consist:[0,''],target:6000,static:true,note:'Labs drop #005. Fixed $6,000 payout, once.'},
+
   'Topstep|Trading Combine|50K' :{buffer:2000,dll:1000,dllOpt:true,minis:5, micros:50, scale:null,consist:[55,'target'],target:3000},
   'Topstep|Trading Combine|100K':{buffer:3000,dll:2000,dllOpt:true,minis:10,micros:100,scale:null,consist:[55,'target'],target:6000},
   'Topstep|Trading Combine|150K':{buffer:4500,dll:3000,dllOpt:true,minis:15,micros:150,scale:null,consist:[55,'target'],target:9000},
@@ -3766,18 +3832,19 @@ function paintAcctPreview(){
   const stop=(sIn!=='')?+sIn:Math.round(P.buffer*RULES.SESSION_STOP_PCT/100);
   const bud=stop*RULES.RISK_BUDGET_PCT/100;
   const micros=Math.floor(bud/(12.5*2));
-  const top=Math.max(2,Math.min(P.micros,Math.round(6*P.buffer/4000)));
-  const firmRisk=P.micros*12.5*2;
+  const capKnown=!!P.micros;
+  const top=Math.max(2,Math.min(capKnown?P.micros:99,Math.round(6*P.buffer/4000)));
+  const firmRisk=(P.micros||0)*12.5*2;
   el.innerHTML='<div class="pf warn"><b>'+key.replace(/\|/g,' · ')+'</b><br>'
     +'buffer '+money(P.buffer)+' · firm daily loss limit '+(P.dll?money(P.dll):'none')
-    +(P.dllOpt?' (chosen at purchase)':'')+' · firm max '+P.minis+' minis / '+P.micros+' micros<br>'
+    +(P.dllOpt?' (chosen at purchase)':'')+(capKnown?' · firm max '+P.minis+' minis / '+P.micros+' micros':' · firm max <b>not published — set Max contracts on the account card</b>')+'<br>'
     +'your session stop '+money(stop)+' · '+money(bud)+' per trade · that is <b>'+micros
     +' MNQ micro'+(micros===1?'':'s')+'</b> at a 12.5-point stop · ladder tops out at '+top+'<br>'
     +(P.consist&&P.consist[0]
         ? ('consistency '+P.consist[0]+'% of '+(P.consist[1]==='target'?'the profit target — it raises the target rather than failing you':'total profit — one outsized day raises the payout bar'))
         : '<b>no consistency rule at all</b>')
-    +'<br>the firm would let you risk '+money(firmRisk)+' on one trade at that stop — '
-    +Math.round(firmRisk/P.buffer*100)+'% of the buffer'
+    +(capKnown?'<br>the firm would let you risk '+money(firmRisk)+' on one trade at that stop — '
+    +Math.round(firmRisk/P.buffer*100)+'% of the buffer':'')
     +(P.xfa?'<br>XFA: balance starts at $0 and the buffer grows with it. Contract tiers are set by balance at the START of a session and do not rise mid-day.':'')
     +(P.note?'<br><b>'+P.note+'</b>':'')
     +'<br><b>UNVERIFIED until you confirm every line of this against the firm’s dashboard.</b></div>';
@@ -3793,7 +3860,8 @@ function addAccount(){
   const label=document.getElementById('a-label').value.trim()||(prod+' '+size);
   const id=no||(firm.slice(0,3).toUpperCase()+'-'+size+'-'+String(Date.now()).slice(-5));
   if(DB.accounts[id]){ alert('An account with that number is already in the registry.'); return; }
-  const startBal=P.xfa?0:((parseFloat(String(size).replace(/[^0-9.]/g,''))||0)*1000);
+  const sz=String(size), num=parseFloat(sz.replace(/[^0-9.]/g,''))||0;
+  const startBal=P.xfa?0:(/K/i.test(sz)?num*1000:num);
   const balIn=document.getElementById('a-bal').value;
   const dllSel=document.getElementById('a-dll').value;
   const stopIn=document.getElementById('a-stop').value;
