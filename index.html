@@ -1,5 +1,24 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.4.11 — 21 Nov 2026
+<!-- EDGEIQ Journal v5.4.12 — 24 Nov 2026
+     v5.4.12 — STATS SETUPS + SETUP STATS TAB. Marc 24 Nov 2026: "yes let make this improvement to the
+     app and over time I should be able to see my own setup stats in a separate tab based off of trades
+     I have taken".
+       · SETUP gains a first group, STATS SETUPS, named exactly as the EDGEIQ Setup Stats dashboard and
+         the EDGEIQ Setup Manual: A+ opening-range break · Failed break against STATE, fade back ·
+         15m 3BR with STATE + sweep · 15m 3BR with STATE · 5m 3BR with STATE · Prior-day 3BR retest.
+         The ICT groups stay; nothing already logged changes.
+       · WITH / AGAINST STATE is shown live under DIRECTION while you fill the form, on every RUNNING LOG
+         row, and is already exported as `vs_state` (v5.4.3). It is computed from the day's locked
+         PANEL F STATE and the trade's direction — never typed.
+       · New tab SETUP STATS: your own positions grouped by setup, split by window (before 11:30 / after)
+         and by STATE side, with win rate, average R, total R and net $ — beside the backtest figures
+         (dashboard, 24 Nov 2026) so live can be compared with tested. Filters: live / paper / both,
+         and the account scope chosen on BREAKDOWN.
+       · Unit is the POSITION (one decision), net of commission, R = position net ÷ position risk at
+         entry. A position with no stop logged has no R and is counted for win rate and $ only.
+         Excluded days stay out, as everywhere else.
+       · Export: one column appended at the end, `stats_setup` (YES when the setup is a STATS SETUP).
+     v5.4.11 — 21 Nov 2026
      v5.4.11 — TRADEIFY MIAMI. Marc 21 Nov 2026: "Can we add the tradeify miami accounts".
        · Miami Evaluation (V2, current) 10K / 25K / 50K, Miami Evaluation (V1, accounts bought
          under the old rules) 10K / 25K / 50K, Miami Sim Funded 10K / 25K / 50K, Miami Live.
@@ -82,7 +101,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.4.11</title>
+<title>EDGEIQ — Journal v5.4.12</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -182,6 +201,13 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
 .tr.flagged{background:rgba(255,45,85,.05);}
 .tr.editing{outline:1px solid var(--y1);outline-offset:-1px;}
 .win{color:var(--g1);}.loss{color:var(--r1);}.be{color:var(--gy);}
+.sstab{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:10.5px;}
+.sstab th{color:var(--gy);font-weight:500;text-align:right;padding:6px 7px;border-bottom:1px solid var(--b2);white-space:nowrap;font-size:9px;letter-spacing:1px;}
+.sstab td{text-align:right;padding:6px 7px;border-bottom:1px solid var(--b1);white-space:nowrap;color:var(--wh);}
+.sstab th:first-child,.sstab td:first-child{text-align:left;white-space:normal;min-width:190px;}
+.sstab td.tst{color:var(--y1);}
+.sstab tr.ss-grp td{color:var(--acc);font-size:9px;letter-spacing:1.5px;background:var(--bg2);}
+.sstab td.dim{color:var(--gy);}
 .flags{font-size:9px;color:var(--r1);line-height:1.4;}
 .setupline{font-size:9px;color:var(--gy);line-height:1.4;}
 .del{background:none;border:none;color:#53657a;cursor:pointer;font-size:14px;line-height:1;}
@@ -249,7 +275,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.4.11</div>
+    <div class="chip" title="build version">v5.4.12</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -264,6 +290,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
   <button class="tab on" id="tb-session" onclick="go('session')">SESSION</button>
   <button class="tab" id="tb-log" onclick="go('log')">RUNNING LOG</button>
   <button class="tab" id="tb-stats" onclick="go('stats')">BREAKDOWN</button>
+  <button class="tab" id="tb-setups" onclick="go('setups')">SETUP STATS</button>
   <button class="tab" id="tb-rules" onclick="go('rules')">SIZE LADDER</button>
   <button class="tab" id="tb-accts" onclick="go('accts')">ACCOUNTS</button>
   <button class="tab" id="tb-data" onclick="go('data')">DATA</button>
@@ -418,7 +445,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
       <div><label class="lbl" for="t-time">TIME IN (ET)</label><input class="inp" id="t-time" placeholder="10:17"/></div>
       <div><label class="lbl" for="t-out">TIME OUT (ET)</label><input class="inp req" id="t-out" placeholder="10:24"/></div>
       <div><label class="lbl" for="t-ins">INSTRUMENT</label><select class="sel" id="t-ins"><option>MNQ</option><option>NQ</option><option>MES</option><option>ES</option></select></div>
-      <div><label class="lbl" for="t-dir">DIRECTION</label><select class="sel" id="t-dir"><option>LONG</option><option>SHORT</option></select></div>
+      <div><label class="lbl" for="t-dir">DIRECTION</label><select class="sel" id="t-dir"><option>LONG</option><option>SHORT</option></select><div class="help" id="t-vsstate" style="margin-top:4px">—</div></div>
     </div>
 
     <div class="grid g4" style="margin-bottom:7px">
@@ -443,6 +470,15 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
         <label class="lbl" for="t-setup">SETUP — WHY YOU TOOK IT</label>
         <select class="sel" id="t-setup">
           <option value="">not set</option>
+          <!-- [v5.4.12] Named exactly as the Setup Stats dashboard and the Setup Manual. -->
+          <optgroup label="STATS SETUPS — tested before 11:30, STATE side">
+            <option>A+ — 15m opening-range break, STATE side</option>
+            <option>Failed break against STATE — fade back to STATE side</option>
+            <option>15m 3BR with STATE + sweep</option>
+            <option>15m 3BR with STATE</option>
+            <option>5m 3BR with STATE</option>
+            <option>Prior-day 3BR retest</option>
+          </optgroup>
           <optgroup label="PRIMARY — A+ ICT SETUPS">
             <option>HC — Sweep + OB + FVG in killzone</option>
             <option>Sweep + FVG (displacement gap left behind)</option>
@@ -794,6 +830,29 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
       <div class="lth"><span>DATE</span><span>#</span><span>TRD</span><span>NET</span><span>PEAK</span><span>VIOL</span><span>GR</span><span>FIX FOR TOMORROW</span></div>
       <div id="logrows"><div class="empty">Nothing logged yet.</div></div>
     </div>
+  </div>
+</div>
+
+<!-- ============ SETUP STATS [v5.4.12] ============ -->
+<div class="pane" id="p-setups">
+  <div class="card">
+    <div class="card-h"><div class="card-t">SETUP STATS — YOUR OWN TRADES</div><div class="card-n" id="ss-n">—</div></div>
+    <div class="help" style="margin-top:0">One row per setup, counted by <b>position</b> (one decision), net of commission. <b>R</b> = the position's net ÷ its risk at entry; a position with no stop logged counts for win rate and $ but not R. <b style="color:var(--y1)">TESTED</b> is the backtest on the Setup Stats dashboard (24 Nov 2026, entries 09:45–11:30, 2R target, 2-hour exit) — compare your live column with it. Account scope follows the BREAKDOWN tab. Excluded days are left out.</div>
+    <div class="grid g3" style="margin-top:10px">
+      <div><label class="lbl" for="ss-kind">TRADES</label><select class="sel" id="ss-kind"><option value="LIVE">Live only</option><option value="PAPER">Paper only</option><option value="ALL">Live + paper</option></select></div>
+      <div><label class="lbl" for="ss-win">WINDOW (entry time)</label><select class="sel" id="ss-win"><option value="AM">Before 11:30</option><option value="PM">11:30 and after</option><option value="ALL">All day</option></select></div>
+      <div><label class="lbl" for="ss-vs">STATE SIDE</label><select class="sel" id="ss-vs"><option value="ALL">With + against</option><option value="WITH">With STATE</option><option value="AGAINST">Against STATE</option><option value="NONE">No STATE (not set / STALLED)</option></select></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><div class="card-t">BY SETUP</div><div class="card-n">live · tested</div></div>
+    <div style="overflow-x:auto"><table class="sstab" id="ss-table"></table></div>
+    <div class="help" id="ss-foot"></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><div class="card-t">STATS SETUPS — WITH vs AGAINST STATE</div><div class="card-n">before 11:30</div></div>
+    <div style="overflow-x:auto"><table class="sstab" id="ss-vs-table"></table></div>
+    <div class="help">The backtest's most stable result: trades against STATE before 11:30 lose. This table shows whether your own trades agree.</div>
   </div>
 </div>
 
@@ -2845,7 +2904,7 @@ function paintButtons(){
 
 /* ---------- RENDER ---------- */
 function go(p){
-  ['session','log','stats','rules','accts','data'].forEach(x=>{
+  ['session','log','stats','setups','rules','accts','data'].forEach(x=>{
     document.getElementById('p-'+x).classList.toggle('on',x===p);
     document.getElementById('tb-'+x).classList.toggle('on',x===p);
   });
@@ -3088,7 +3147,7 @@ function render(){
       +(x.zpt?'zone '+({LOW:'low',25:'25%',CE:'C.E.',75:'75%',HIGH:'high',WICK:'wick through',NOZONE:'none'}[x.zpt]||x.zpt)+' · ':'')
       +(x.isAdd?'<b style="color:'+(x.addFirstPts!=null&&x.addFirstPts<0?'var(--r1)':'var(--acc)')+'">ADD #'+x.addN
         +(x.addFirstPts!=null?' (first '+(x.addFirstPts>0?'+':'')+x.addFirstPts+'pt)':'')+'</b>'+(x.addPa?' '+x.addPa:'')+' · ':'')
-      +(x.setup?x.setup:'no setup')+(x.loc?' · '+x.loc:'')+' · '+x.ins+' · '+x.window
+      +(x.setup?x.setup:'no setup')+(vsStateOf(x,d)?' · <b style="color:'+(vsStateOf(x,d)==='WITH'?'var(--g1)':'var(--r1)')+'">'+vsStateOf(x,d)+' STATE</b>':'')+(x.loc?' · '+x.loc:'')+' · '+x.ins+' · '+x.window
       +(x.risk?' · risk '+money(x.risk)+' ('+Math.round(x.riskPct)+'%)':'')
       +(x.rMult!=null?' · '+(x.rMult>=0?'+':'')+x.rMult.toFixed(2)+'R':'')
       +(x.maeR!=null&&x.mae?' · heat '+Math.round(x.maeR*100)+'%':'')
@@ -3157,7 +3216,7 @@ function render(){
             db.disabled=!!d.done; } }
 
   renderAccounts();
-  renderLog(); renderScope(); renderStats();
+  renderLog(); renderScope(); renderStats(); renderSetups(); paintVsState();
   document.getElementById('bk-when').textContent=DB.lastBackup?('last backup '+DB.lastBackup):'never backed up';
   const cb=document.getElementById('c-backup');
   cb.textContent='BACKUP '+(DB.lastBackup?DB.lastBackup.slice(5):'—');
@@ -3218,7 +3277,7 @@ function scopeLabel(){
 /* Which account's dollars to price R in. With exactly one account in scope that
    is unambiguous; otherwise fall back to the one on screen and say so. */
 function scopeAcct(){ return (STATS_SEL&&STATS_SEL.length===1)?resolveAcct(STATS_SEL[0]):CFG; }
-function setScope(v){ STATS_SEL=v; renderScope(); renderStats(); }
+function setScope(v){ STATS_SEL=v; renderScope(); renderStats(); renderSetups(); }
 function setScopeFirm(f){
   const ids=acctIds().filter(id=>resolveAcct(id).FIRM===f);
   setScope(ids.length?ids:null);
@@ -3391,6 +3450,94 @@ function expectancy(){
   return {n:P.length,wins:W.length,losses:L.length,wr:wr,avgW:avgW,avgL:avgL,
           ev:ev,beActual:beActual,beAt1R:beAt1R};
 }
+
+/* [v5.4.12] SETUP STATS. The backtest reference is a fixed copy of the Setup Stats dashboard
+   (24 Nov 2026, entries 09:45–11:30, 2R target, 2-hour exit, 0.5 pt cost). It is a reference,
+   not a rule: it changes only when the dashboard is refreshed and this table is updated. */
+const STATS_SETUPS=[
+  {name:'A+ — 15m opening-range break, STATE side',            n:21, wr:61.9, r:0.53},
+  {name:'Failed break against STATE — fade back to STATE side', n:7,  wr:85.7, r:1.21},
+  {name:'15m 3BR with STATE + sweep',                           n:11, wr:81.8, r:0.58},
+  {name:'15m 3BR with STATE',                                   n:17, wr:70.6, r:0.39},
+  {name:'5m 3BR with STATE',                                    n:54, wr:38.9, r:0.06},
+  {name:'Prior-day 3BR retest',                                 n:null, wr:null, r:null}
+];
+function isStatsSetup(name){ return STATS_SETUPS.some(x=>x.name===name); }
+function paintVsState(){
+  const el=document.getElementById('t-vsstate'); if(!el) return;
+  const d=day(); const s=stateSide(d); const dir=document.getElementById('t-dir').value;
+  if(!s){ el.textContent=d.panelF==='STALLED'?'STATE STALLED — no side':'set PANEL F STATE to see the STATE side'; el.style.color='var(--gy)'; return; }
+  const w=dir===s;
+  el.textContent=(w?'WITH':'AGAINST')+' STATE ('+d.panelF+' → '+s+')';
+  el.style.color=w?'var(--g1)':'var(--r1)';
+}
+/* One record per POSITION: the decision that was taken. Setup, direction, time and
+   paper flag come from the position's first parcel (its entry). */
+function setupPositions(){
+  const out=[];
+  Object.keys(DB.days).sort().forEach(k=>{
+    const d=DB.days[k];
+    if(d.excl) return;
+    positionsOf(d.trades||[]).forEach(P=>{
+      const m=(P.idx||[]).map(i=>d.trades[i]).filter(Boolean);
+      if(!m.length) return;
+      const first=m.slice().sort((a,b)=>a.mins-b.mins)[0];
+      const id=acctIdOf(first,d);
+      if(!inScope(id)) return;
+      const risk=m.reduce((x,t)=>Math.max(x,+t.risk||0),0);
+      out.push({date:k,setup:first.setup||'',dir:first.dir,mins:P.mins,paper:!!first.paper,
+        vs:vsStateOf(first,d),pnl:P.pnl,res:P.res,risk:risk,r:risk>0?P.pnl/risk:null});
+    });
+  });
+  return out;
+}
+function ssAgg(list){
+  const n=list.length, w=list.filter(p=>p.res==='WIN').length;
+  const R=list.filter(p=>p.r!=null);
+  const net=n?list.reduce((s,p)=>s+p.pnl,0):null;
+  return {n:n,wr:n?w/n*100:null,avgR:R.length?R.reduce((s,p)=>s+p.r,0)/R.length:null,
+    totR:R.length?R.reduce((s,p)=>s+p.r,0):null,nR:R.length,net:net,avg$:n?net/n:null,
+    days:new Set(list.map(p=>p.date)).size};
+}
+function ssFmtR(v){ return v==null?'—':(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'R'; }
+function ssFmt$(v){ return v==null?'—':(v>=0?'+$':'−$')+Math.abs(v).toFixed(0); }
+function ssCls(v){ return v==null?'dim':(v>0.004?'win':(v<-0.004?'loss':'be')); }
+function renderSetups(){
+  const tb=document.getElementById('ss-table'); if(!tb) return;
+  const kind=document.getElementById('ss-kind').value, win=document.getElementById('ss-win').value,
+        vs=document.getElementById('ss-vs').value;
+  let P=setupPositions();
+  if(kind==='LIVE') P=P.filter(p=>!p.paper); else if(kind==='PAPER') P=P.filter(p=>p.paper);
+  if(win==='AM') P=P.filter(p=>p.mins>=0&&p.mins<690); else if(win==='PM') P=P.filter(p=>p.mins>=690);
+  if(vs==='WITH') P=P.filter(p=>p.vs==='WITH'); else if(vs==='AGAINST') P=P.filter(p=>p.vs==='AGAINST'); else if(vs==='NONE') P=P.filter(p=>!p.vs);
+  document.getElementById('ss-n').textContent=P.length+' position'+(P.length===1?'':'s');
+  const head='<tr><th>SETUP</th><th>POSITIONS</th><th>DAYS</th><th>WIN RATE</th><th>AVG R</th><th>TOTAL R</th><th>NET $</th><th>AVG $</th><th>TESTED n</th><th>TESTED WIN</th><th>TESTED AVG R</th></tr>';
+  const row=(name,a,t)=>'<tr><td>'+esc(name)+'</td><td>'+a.n+'</td><td>'+a.days+'</td>'
+    +'<td>'+(a.wr==null?'—':a.wr.toFixed(0)+'%')+'</td>'
+    +'<td class="'+ssCls(a.avgR)+'">'+ssFmtR(a.avgR)+(a.nR&&a.nR<a.n?' <span class="dim">('+a.nR+')</span>':'')+'</td>'
+    +'<td class="'+ssCls(a.totR)+'">'+ssFmtR(a.totR)+'</td>'
+    +'<td class="'+ssCls(a.net)+'">'+ssFmt$(a.net)+'</td><td class="'+ssCls(a.avg$)+'">'+ssFmt$(a.avg$)+'</td>'
+    +'<td class="tst">'+(t&&t.n!=null?t.n:'—')+'</td><td class="tst">'+(t&&t.wr!=null?t.wr.toFixed(0)+'%':'—')+'</td><td class="tst">'+(t&&t.r!=null?ssFmtR(t.r):'—')+'</td></tr>';
+  let h=head+'<tr class="ss-grp"><td colspan="11">STATS SETUPS</td></tr>';
+  STATS_SETUPS.forEach(t=>{ h+=row(t.name,ssAgg(P.filter(p=>p.setup===t.name)),t); });
+  const others={};
+  P.filter(p=>!isStatsSetup(p.setup)).forEach(p=>{ const k=p.setup||'setup not recorded'; (others[k]=others[k]||[]).push(p); });
+  const ok=Object.keys(others).sort((a,b)=>others[b].length-others[a].length);
+  if(ok.length){ h+='<tr class="ss-grp"><td colspan="11">OTHER SETUPS (no backtest)</td></tr>'; ok.forEach(k=>{ h+=row(k,ssAgg(others[k]),null); }); }
+  const all=ssAgg(P), st=ssAgg(P.filter(p=>isStatsSetup(p.setup)));
+  h+='<tr class="ss-grp"><td colspan="11">TOTALS</td></tr>'+row('All stats setups',st,null)+row('Everything in view',all,null);
+  tb.innerHTML=h;
+  document.getElementById('ss-foot').innerHTML='A small sample says little: the backtest needed 20+ trades before its ranges stopped crossing zero, and so will yours. '
+    +'<b>AVG R (n)</b> = how many positions had a stop logged. Positions with no setup recorded are listed so they can be fixed in RUNNING LOG.';
+  // with vs against, stats setups, before 11:30, same kind filter
+  let Q=setupPositions().filter(p=>isStatsSetup(p.setup)&&p.mins<690);
+  if(kind==='LIVE') Q=Q.filter(p=>!p.paper); else if(kind==='PAPER') Q=Q.filter(p=>p.paper);
+  const vt=document.getElementById('ss-vs-table');
+  vt.innerHTML='<tr><th>STATE SIDE</th><th>POSITIONS</th><th>DAYS</th><th>WIN RATE</th><th>AVG R</th><th>TOTAL R</th><th>NET $</th><th>AVG $</th><th></th><th></th><th></th></tr>'
+    +[['With STATE','WITH'],['Against STATE','AGAINST'],['No STATE side','']].map(([lab,v])=>row(lab,ssAgg(Q.filter(p=>(p.vs||'')===v)),null)).join('');
+}
+['ss-kind','ss-win','ss-vs'].forEach(id=>{ document.addEventListener('change',e=>{ if(e.target&&e.target.id===id) renderSetups(); }); });
+document.addEventListener('change',e=>{ if(e.target&&(e.target.id==='t-dir'||e.target.id==='f-panelf')) paintVsState(); });
 
 function renderStats(){
   const T=allTrades();
@@ -4327,7 +4474,8 @@ const HEAD31=HEAD19.concat(['time_out','hold_min','setup','trigger','location','
   'saw_pattern','saw_leader','saw_flow','saw_market','saw_context','saw_against','saw_count','tbr_5m',
   /* [v5.4.8] Appended, never inserted. */
   'htf_gap','tbr_entry_depth','r_reached','paper','tbr_15m','setup_a',
-  /* [v5.4.9] */ 'bar2_sweep']);
+  /* [v5.4.9] */ 'bar2_sweep',
+  /* [v5.4.12] Appended, never inserted. */ 'stats_setup']);
 function soDayCols(d){ return [d.soFired||'', d.soCleared||'', (d.soFires===''||d.soFires==null)?'':+d.soFires,
   d.soSrc||'', (d.soFired?(d.soSide||'LONG'):'')]; }
 const HEADPASS=['date','account','time_et','instrument','would_have_been','panel_p','why_not','what_happened','points','note','htf_gap','tbr_entry_depth','bar2_sweep'];
@@ -4373,7 +4521,7 @@ function buildRows(wide){
         .concat(dayCols(d))
         .concat([(d.stTestDay?'DAY':''),'','',''])
         .concat(['','','','',''])
-        .concat(soDayCols(d)).concat(['',''])):base);
+        .concat(soDayCols(d)).concat(['','']).concat(['','','','','','','','']).concat(['','','','','','','']).concat([''])):base);
     }
     d.trades.forEach(t=>{
       const base=[k,n,(t.ins||'MNQ'),fmtMins(t.mins),t.window,t.dir,t.qty,t.conf,t.res,(+t.pnl||0).toFixed(2),
@@ -4416,7 +4564,7 @@ function buildRows(wide){
         .concat([(t.isAdd?'YES':''),(t.isAdd?t.addN:''),(t.addFirstPts!=null?t.addFirstPts:''),(t.addPa||''),(t.zpt||'')])
         .concat(soDayCols(d)).concat([shakeoutAt(d,t.mins),vsShakeoutOf(t,d)])
         .concat([t.sawPat||'',t.sawLead||'',t.sawFlow||'',t.sawMkt||'',t.sawCtx||'',t.sawVs||'',sawCount(t),is5m3br(t)?'YES':''])
-        .concat([t.gap||'',t.depth||'',t.rr||'',(t.paper?'YES':''),(is15m3br(t)?'YES':''),(isSetupA(t,d)?'YES':''),t.sweep||''])):base);
+        .concat([t.gap||'',t.depth||'',t.rr||'',(t.paper?'YES':''),(is15m3br(t)?'YES':''),(isSetupA(t,d)?'YES':''),t.sweep||'']).concat([isStatsSetup(t.setup)?'YES':''])):base);
     });
   });
   return out;
