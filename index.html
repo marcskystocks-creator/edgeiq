@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.4.14 — 28 Nov 2026
+<!-- EDGEIQ Journal v5.4.15 — 28 Nov 2026
+     v5.4.15 — TESTED column refreshed to the 27 Nov backtest (exports through 27 Nov; 26 Nov excluded):
+       Setup 2 9 trades 77.8% +0.98R median stop 153.2 · C3 14 / 78.6% / +0.61R · C2 20 / 70.0% / +0.43R ·
+       5m 3BR with STATE 57 / 40.4% / +0.11R. A+ unchanged (21 / 61.9% / +0.53R, 94.8). Nothing else changes.
      v5.4.14 — SIX CHANGES FROM THE NOVEMBER DEEP DIVE. Marc 28 Nov 2026: "make all updates".
        1. UNWINNABLE-DAY GUARD. When the day's logged ceiling margin is below 0, a LIVE trade cannot be
           logged until the pressure behind it is named (INACTIVITY / STREAK / OTHER + one line). Ticking
@@ -122,7 +125,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.4.14</title>
+<title>EDGEIQ — Journal v5.4.15</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -296,7 +299,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.4.14</div>
+    <div class="chip" title="build version">v5.4.15</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -883,7 +886,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
 <div class="pane" id="p-setups">
   <div class="card">
     <div class="card-h"><div class="card-t">SETUP STATS — YOUR OWN TRADES</div><div class="card-n" id="ss-n">—</div></div>
-    <div class="help" style="margin-top:0">One row per setup, counted by <b>position</b> (one decision), net of commission. <b>R</b> = the position's net ÷ its risk at entry; a position with no stop logged counts for win rate and $ but not R. <b style="color:var(--y1)">TESTED</b> is the backtest on the Setup Stats dashboard (24 Nov 2026, entries 09:45–11:30, 2R target, 2-hour exit) — compare your live column with it. Account scope follows the BREAKDOWN tab. Excluded days are left out.</div>
+    <div class="help" style="margin-top:0">One row per setup, counted by <b>position</b> (one decision), net of commission. <b>R</b> = the position's net ÷ its risk at entry; a position with no stop logged counts for win rate and $ but not R. <b style="color:var(--y1)">TESTED</b> is the backtest on the Setup Stats dashboard (27 Nov 2026, entries 09:45–11:30, 2R target, 2-hour exit) — compare your live column with it. Account scope follows the BREAKDOWN tab. Excluded days are left out.</div>
     <div class="grid g4" style="margin-top:10px">
       <div><label class="lbl" for="ss-kind">TRADES</label><select class="sel" id="ss-kind"><option value="LIVE">Live only</option><option value="PAPER">Paper only</option><option value="ALL">Live + paper</option></select></div>
       <div><label class="lbl" for="ss-win">WINDOW (entry time)</label><select class="sel" id="ss-win"><option value="AM">Before 11:30</option><option value="PM">11:30 and after</option><option value="ALL">All day</option></select></div>
@@ -3567,10 +3570,10 @@ function expectancy(){
    not a rule: it changes only when the dashboard is refreshed and this table is updated. */
 const STATS_SETUPS=[
   {name:'A+ — 15m opening-range break, STATE side',            n:21, wr:61.9, r:0.53, med:94.8},
-  {name:'Failed break against STATE — fade back to STATE side', n:7,  wr:85.7, r:1.21, med:122.5},
-  {name:'15m 3BR with STATE + sweep',                           n:11, wr:81.8, r:0.58},
-  {name:'15m 3BR with STATE',                                   n:17, wr:70.6, r:0.39},
-  {name:'5m 3BR with STATE',                                    n:54, wr:38.9, r:0.06},
+  {name:'Failed break against STATE — fade back to STATE side', n:9,  wr:77.8, r:0.98, med:153.2},
+  {name:'15m 3BR with STATE + sweep',                           n:14, wr:78.6, r:0.61},
+  {name:'15m 3BR with STATE',                                   n:20, wr:70.0, r:0.43},
+  {name:'5m 3BR with STATE',                                    n:57, wr:40.4, r:0.11},
   {name:'Prior-day 3BR retest',                                 n:null, wr:null, r:null}
 ];
 
