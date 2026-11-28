@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.4.16 — 28 Nov 2026
+<!-- EDGEIQ Journal v5.4.17 — 28 Nov 2026
+     v5.4.17 — STOP SIZED BY THE SETUP, decided by Marc 28 Nov 2026 09:37. No stop limit anywhere in the app:
+       (1) the negative-margin rule drops its 100-pt condition — A+ or Setup 2 at 1 MNQ, any stop;
+       (2) STATE-test sizing no longer divides $RISK_PER_TRADE by the stop when RULES.PER_TRADE_RISK_CAP is off
+           (off since v5.4.7), so a wide stop cannot zero the size — plan v1's contract limit and the lockout
+           still apply. Past STATE-test rows that showed SIZE CAP 0 only because of a wide stop no longer do;
+       (3) the stop reference line shows your stop against the tested median, with no cap and no warning;
+       (4) the rules table says "stop sized by the setup" instead of the 25-pt CONTRACTING cap.
      v5.4.16 — NEGATIVE-MARGIN RULE, decided by Marc 28 Nov 2026 08:37: on a day whose 09:45 margin is below 0,
        only the two tested setups may be traded live — A+ or Setup 2 (failed break against STATE, faded back),
        1 MNQ, stop 100 pts or less. A live trade that meets all three logs normally. Anything else on such a
@@ -132,7 +139,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.4.16</title>
+<title>EDGEIQ — Journal v5.4.17</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -306,7 +313,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.4.16</div>
+    <div class="chip" title="build version">v5.4.17</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -1004,7 +1011,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
       <tr><td>3 losses in a row</td><td>0 — 20-min lockout, then 6/6 only</td></tr>
       <tr><td>Previous trade was a loss</td><td>never larger than that trade</td></tr>
       <tr><td>Position already open</td><td>pyramid — flagged, counts against the ceiling</td></tr>
-      <tr><td>CONTRACTING day</td><td>stop capped at 100 ticks (25 pts)</td></tr>
+      <tr><td>Stop</td><td>sized by the setup — no point cap (28 Nov)</td></tr>
     </table>
     <div class="help">A blank field — no setup, no F2, no exit type — is a <b>soft</b> flag. It shows on the trade and it is counted, but it does not ratchet the day. Only a hard tag does that.</div>
   </div>
@@ -2000,7 +2007,8 @@ function stTestCap(d,prior,t,A){
   const lo=lockoutEnd(prior,t.mins);
   if(lo!==null&&t.mins!=null&&t.mins<lo) return 0;
   const s=+t.stopPts||0;
-  const c= s>0 ? Math.floor((+A.RISK_PER_TRADE||100)/(s*pv(t.ins))) : 1;
+  /* [v5.4.17] stop sized by the setup: with the per-trade $ cap off, the stop does not shrink the size. */
+  const c= !RULES.PER_TRADE_RISK_CAP ? PLAN_MAX : s>0 ? Math.floor((+A.RISK_PER_TRADE||100)/(s*pv(t.ins))) : 1;
   return Math.max(0,Math.min(PLAN_MAX,c,A.MAX_CONTRACTS));
 }
 function tradeCapRisk(d,prior,conf,stopPts,ins,mins,A){
@@ -2142,7 +2150,7 @@ function analyze(t,prior,d,openBefore){
      unknowable rather than 0: say that, and judge size once it is filled in. */
   if(!t.conf) f.push('PANEL P NOT RECORDED');
   if(TEST){
-    if(cap===0) f.push('SIZE CAP 0 — STATE TEST: inside the 3-loss lockout, or the stop is too wide for $'+(A.RISK_PER_TRADE||100)+' on one contract');
+    if(cap===0) f.push(RULES.PER_TRADE_RISK_CAP?'SIZE CAP 0 — STATE TEST: inside the 3-loss lockout, or the stop is too wide for $'+(A.RISK_PER_TRADE||100)+' on one contract':'SIZE CAP 0 — STATE TEST: inside the 3-loss lockout');
     else if(gqty>cap) f.push('OVER SIZE CAP — plan v1 allows '+cap+' at this stop, took '+gqty);
   }
   else if(!t.conf){}
@@ -2860,14 +2868,14 @@ function preflight(){
      TRADES flag anywhere in the log — the screen and the record disagreeing
      about the same rule. */
   if(positionsOf(d.trades||[]).length>=A.MAX_TRADES) v.push(A.MAX_TRADES+'-trade cap reached');
-  /* [v5.4.16] Marc's negative-margin rule: on a margin<0 day, A+ or Setup 2 at 1 MNQ with a stop of
-     NEG_MAX_STOP or less may be logged live without the override. Card vetoes, PRICE LIE, windows and the
+  /* [v5.4.16] Marc's negative-margin rule: on a margin<0 day, A+ or Setup 2 at 1 MNQ (any stop since
+     v5.4.17 — stop sized by the setup) may be logged live without the override. Card vetoes, PRICE LIE, windows and the
      lockout still block. Its tags (e.g. below the minimum) are still recorded — the metrics do not change. */
   const negForm=(()=>{ const g=dayMarg(d); if(g==null||g>=0) return false;
     const sp=Math.abs(+document.getElementById('t-stop').value||0), q=+document.getElementById('t-qty').value||1;
-    return NEG_OK.indexOf(document.getElementById('t-setup').value)>=0 && q===1 && sp>0 && sp<=NEG_MAX_STOP; })();
-  if(negForm&&cap===0&&!v.length) wn.push('NEGATIVE-MARGIN RULE — '+document.getElementById('t-setup').value.split(' — ')[0]+', 1 MNQ, stop ≤ '+NEG_MAX_STOP+' pts: allowed live by your 28 Nov rule. Below-minimum is still recorded.');
-  else if(cap===0&&!v.length) v.push(TESTF?'STATE test size is 0 — inside the lockout, or the stop is too wide for $'+(A.RISK_PER_TRADE||100)+' on one contract':'Size cap is 0 at this Panel P score — no trade permitted');
+    return NEG_OK.indexOf(document.getElementById('t-setup').value)>=0 && q===1 && sp>0; })();   // [v5.4.17] no stop limit
+  if(negForm&&cap===0&&!v.length) wn.push('NEGATIVE-MARGIN RULE — '+document.getElementById('t-setup').value.split(' — ')[0]+', 1 MNQ, stop '+Math.abs(+document.getElementById('t-stop').value||0)+' pts (sized by the setup): allowed live by your 28 Nov rule. Below-minimum is still recorded.');
+  else if(cap===0&&!v.length) v.push(TESTF?(RULES.PER_TRADE_RISK_CAP?'STATE test size is 0 — inside the lockout, or the stop is too wide for $'+(A.RISK_PER_TRADE||100)+' on one contract':'STATE test size is 0 — inside the 3-loss lockout'):'Size cap is 0 at this Panel P score — no trade permitted');
 
   if(!A.VERIFIED) wn.push(A.LABEL+' is UNVERIFIED — every number below is a catalog preset, not something you have checked against the dashboard');
   /* A session stop nothing will act on is a note to yourself. Say which one
@@ -2960,7 +2968,6 @@ function paintAcctInfo(A){
    Paper skips the guard. Recorded, never scored: no tag, no metric. */
 /* [v5.4.16] Marc's negative-margin rule, 28 Nov 2026. */
 const NEG_OK=['A+ — 15m opening-range break, STATE side','Failed break against STATE — fade back to STATE side'];
-const NEG_MAX_STOP=100;
 function dayMarg(d){ const c=(d.ceilScore===''||d.ceilScore==null)?null:+d.ceilScore;
   const m=(d.ceilMin===''||d.ceilMin==null)?null:+d.ceilMin; return (c==null||m==null)?null:c-m; }
 function paintUnwin(){
@@ -2968,7 +2975,7 @@ function paintUnwin(){
   const g=dayMarg(day());
   if(EDIT_IX>=0||g==null||g>=0){ u.style.display='none'; return; }
   u.style.display='block';
-  document.getElementById('t-unwin-msg').innerHTML='<b>MARGIN '+g+' AT 09:45 — NEGATIVE-MARGIN RULE.</b> Live today: <b>A+ or Setup 2 only, 1 MNQ, stop ≤ '+NEG_MAX_STOP+' pts</b> — those log normally. '
+  document.getElementById('t-unwin-msg').innerHTML='<b>MARGIN '+g+' AT 09:45 — NEGATIVE-MARGIN RULE.</b> Live today: <b>A+ or Setup 2 only, 1 MNQ, stop sized by the setup</b> — those log normally. '
     +'Anything else: tick <b>PAPER</b>, or name the pressure below to log it live (it is marked OUTSIDE NEG-MARGIN RULE).';
 }
 
@@ -3692,9 +3699,9 @@ function paintStopRef(){
   const el=document.getElementById('t-stop-ref'); if(!el) return;
   const s=STATS_SETUPS.find(x=>x.name===document.getElementById('t-setup').value);
   if(!s||!s.med){ el.textContent=''; return; }
-  const v=Math.abs(+document.getElementById('t-stop').value||0), cap=CFG.STOP_CAP_TICKS*CFG.TICK_SIZE;
-  el.textContent='tested median stop '+s.med+' pts · yours '+(v?v+' pts':'—')+' · cap '+cap+' pts';
-  el.className='tickecho'+(v>cap?' warn':'');
+  const v=Math.abs(+document.getElementById('t-stop').value||0);   // [v5.4.17] stop sized by the setup — no cap
+  el.textContent='tested median stop '+s.med+' pts · yours '+(v?v+' pts · $'+Math.round(v*pv(document.getElementById('t-ins').value))+'/contract':'—')+' · stop sized by the setup';
+  el.className='tickecho';
 }
 document.addEventListener('input',e=>{ if(e.target&&e.target.id==='t-stop') paintStopRef(); });
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='t-setup') paintStopRef(); });
@@ -4532,7 +4539,7 @@ function addTrade(override){
   if(t.res==='LOSS'&&t.pnl>0) t.pnl=-t.pnl;
   /* [v5.4.14] guard + paper scoring fields */
   { const g=dayMarg(d);
-    const negOk=NEG_OK.indexOf(t.setup)>=0 && +t.qty===1 && +t.stopPts>0 && +t.stopPts<=NEG_MAX_STOP;   // [v5.4.16]
+    const negOk=NEG_OK.indexOf(t.setup)>=0 && +t.qty===1 && +t.stopPts>0;   // [v5.4.16] · [v5.4.17] no stop limit
     if(EDIT_IX<0&&g!=null&&g<0&&!t.paper&&negOk){ t.negRule=true; }
     else if(EDIT_IX<0&&g!=null&&g<0&&!t.paper){
       const p=document.getElementById('t-press').value, l=document.getElementById('t-pressline').value.trim();
