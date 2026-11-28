@@ -1,5 +1,26 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.4.12 — 24 Nov 2026
+<!-- EDGEIQ Journal v5.4.14 — 28 Nov 2026
+     v5.4.14 — SIX CHANGES FROM THE NOVEMBER DEEP DIVE. Marc 28 Nov 2026: "make all updates".
+       1. UNWINNABLE-DAY GUARD. When the day's logged ceiling margin is below 0, a LIVE trade cannot be
+          logged until the pressure behind it is named (INACTIVITY / STREAK / OTHER + one line). Ticking
+          PAPER skips the guard. Recorded on the trade and shown on the log row; never scored.
+       2. DATA FRESHNESS. An EXPORT chip beside BACKUP, a banner when either is 7+ days old, and a Friday
+          data-drop checklist (FULL export, backup, 15m export, 5m export) shown Friday to Sunday.
+          The FULL download and FULL copy now record the export date.
+       3. PAPER SCORING. Three fields under PAPER: ENTRY PRICE (hand-logged rows), 2R REACHED AT, PRICE AT
+          THE 2-HOUR EXIT. Setup Stats gains an "R · 2h RULE" column scored the way the backtest scores.
+       4. SETUP STATS BY 09:45 MARGIN. New filter: margin 1+, 0, below 0, not logged.
+       5. STOP CHECK. Under STOP DISTANCE, for A+ and Setup 2: the tested median stop beside yours and the
+          stop cap. Information only until the stop rule is decided.
+       6. FIXES. Typing 0 in TIMES IT FIRED no longer ticks PRICE LIE. PEAK OPEN RISK time no longer prints
+          fractional minutes (imported rows carry seconds).
+       Export: five columns appended at the end — pressure, pressure_line, r2_reached_at, price_at_2h_exit,
+       r_2h_rule. Nothing inserted; A–S unchanged.
+     v5.4.13 — FILL PRICES VISIBLE. Marc 28 Nov 2026: "I no longer see the entry price once data is imported."
+       The broker fill prices (inPx / outPx) were always stored on imported rows but never shown — the only
+       place they appeared was the auto-written NOTE ("imported · in X out Y"), and typing your own note over
+       it hid them. Every log row with a fill price now shows "in X → out Y" after the IMPORTED badge, and the
+       trade form shows the same line, read-only, while you edit. Nothing stored changes; the export is unchanged.
      v5.4.12 — STATS SETUPS + SETUP STATS TAB. Marc 24 Nov 2026: "yes let make this improvement to the
      app and over time I should be able to see my own setup stats in a separate tab based off of trades
      I have taken".
@@ -101,7 +122,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.4.12</title>
+<title>EDGEIQ — Journal v5.4.14</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -275,7 +296,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.4.12</div>
+    <div class="chip" title="build version">v5.4.14</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -283,6 +304,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <div class="chip acct" id="c-acct" style="display:none">ACCT —</div>
     <div class="chip">DAY <b id="c-day">0</b>/30</div>
     <div class="chip" id="c-backup">BACKUP —</div>
+    <div class="chip" id="c-export" title="last FULL export">EXPORT —</div>
   </div>
 </div>
 
@@ -300,6 +322,9 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
 
 <!-- ============ SESSION ============ -->
 <div class="pane on" id="p-session">
+
+  <!-- [v5.4.14] Data freshness + Friday data drop -->
+  <div id="fresh-banner"></div>
 
   <div class="rails">
     <div class="rail" id="r-pnl"><div class="rail-l">NET THIS DAY</div><div class="rail-v" id="v-pnl">$0</div><div class="tickecho" id="v-pnl-sub"></div></div>
@@ -545,7 +570,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
       <div><label class="lbl" for="t-saw-vs">WHAT ARGUED AGAINST IT</label><select class="sel" id="t-saw-vs"><option value="">—</option><option>Nothing I saw</option><option>Opposing 3-bar reversal</option><option>Opposing pattern in the wrong location</option><option>Panel R flow against me</option><option>Leader moving against me</option><option>MES confirming against me</option><option>Card / phase against me</option><option>Inside a key level / unclear location</option></select></div>
     </div>
     <div class="grid g4" style="margin-bottom:7px">
-      <div><label class="lbl" for="t-stop">STOP DISTANCE (PTS)</label><input class="inp req" id="t-stop" type="number" step="0.25" placeholder="12.5"/><div class="tickecho" id="t-stop-tk">&nbsp;</div><label class="nostop"><input type="checkbox" id="t-nostop"/> no stop was in the market</label></div>
+      <div><label class="lbl" for="t-stop">STOP DISTANCE (PTS)</label><input class="inp req" id="t-stop" type="number" step="0.25" placeholder="12.5"/><div class="tickecho" id="t-stop-tk">&nbsp;</div><div class="tickecho" id="t-stop-ref"></div><label class="nostop"><input type="checkbox" id="t-nostop"/> no stop was in the market</label></div>
       <div><label class="lbl" for="t-res">RESULT</label><select class="sel" id="t-res"><option>WIN</option><option>LOSS</option><option>BREAKEVEN</option></select></div>
       <div><label class="lbl" for="t-pnl">P&amp;L $</label><input class="inp" id="t-pnl" type="number" step="0.5" placeholder="47.50"/></div>
       <div><label class="lbl" for="t-grp">POSITION TAG</label><input class="inp" id="t-grp" list="grplist" placeholder="blank = its own trade" autocomplete="off"/><datalist id="grplist"></datalist><div class="tickecho">same tag = same position</div></div>
@@ -636,6 +661,13 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
       </select></div>
       <div class="help" style="margin-top:18px">Shorts: did bar 2 make a new high? Longs: a new low? Backtest: no-sweep 3BRs carried the losses.</div>
     </div>
+    <!-- [v5.4.14] Score a setup the way the backtest does: 2R target, 2-hour exit. -->
+    <div class="grid g3" style="margin-bottom:4px">
+      <div><label class="lbl" for="t-inpx">ENTRY PRICE (hand-logged / paper)</label><input class="inp" id="t-inpx" type="number" step="0.25" placeholder="26379.25"/></div>
+      <div><label class="lbl" for="t-r2at">2R REACHED AT (ET)</label><input class="inp" id="t-r2at" type="time" step="60"/></div>
+      <div><label class="lbl" for="t-px2h">PRICE AT THE 2-HOUR EXIT</label><input class="inp" id="t-px2h" type="number" step="0.25" placeholder="26600.00"/></div>
+    </div>
+    <div class="help" style="margin:0 0 7px">Scores the trade the way the backtest does: 2R if reached within 2 hours of entry, otherwise the price at entry + 2 hours, −1R if stopped first (R REACHED = Stopped). Needs the stop and an entry price. Shown as <b>R · 2h RULE</b> on SETUP STATS.</div>
 
     <div class="grid g3" style="margin-bottom:4px">
       <div><label class="lbl" for="t-mae">HEAT — MAE (PTS)</label><input class="inp" id="t-mae" type="number" step="0.25" min="0" placeholder="4.25"/><div class="tickecho" id="t-mae-tk">&nbsp;</div></div>
@@ -658,8 +690,22 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <div style="margin-bottom:7px">
       <label class="lbl" for="t-note">NOTE — anything the dropdowns cannot say (optional)</label>
       <input class="inp" id="t-note" placeholder="second entry after the first stopped at breakeven"/>
+      <div class="help" id="t-fills" style="margin-top:4px;color:var(--wh)"></div>
     </div>
 
+    <!-- [v5.4.14] UNWINNABLE-DAY GUARD -->
+    <div id="t-unwin" class="pf veto" style="display:none;margin-bottom:8px">
+      <div id="t-unwin-msg">DAY CLOSED AT 09:45</div>
+      <div class="grid g2" style="margin-top:6px">
+        <div><label class="lbl" for="t-press">PRESSURE BEHIND THIS TRADE</label><select class="sel" id="t-press">
+          <option value="">— name it —</option>
+          <option value="INACTIVITY">INACTIVITY — I have waited, I want a trade</option>
+          <option value="STREAK">STREAK — I am winning, I want more</option>
+          <option value="OTHER">OTHER — say it in the line</option>
+        </select></div>
+        <div><label class="lbl" for="t-pressline">ONE LINE, IN YOUR WORDS</label><input class="inp" id="t-pressline" placeholder="three days with no trade and this one looks clean"/></div>
+      </div>
+    </div>
     <button class="btn" id="logbtn" onclick="addTrade(false)">LOG TRADE</button>
     <button class="btn dgr tiny" id="ovrbtn" style="margin-top:6px;display:none" onclick="addTrade(true)">I TOOK IT ANYWAY — LOG IT WITH ITS TAGS</button>
     <button class="btn sec tiny" id="cxlbtn" style="margin-top:6px;display:none" onclick="cancelEdit()">CANCEL EDIT</button>
@@ -838,10 +884,11 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
   <div class="card">
     <div class="card-h"><div class="card-t">SETUP STATS — YOUR OWN TRADES</div><div class="card-n" id="ss-n">—</div></div>
     <div class="help" style="margin-top:0">One row per setup, counted by <b>position</b> (one decision), net of commission. <b>R</b> = the position's net ÷ its risk at entry; a position with no stop logged counts for win rate and $ but not R. <b style="color:var(--y1)">TESTED</b> is the backtest on the Setup Stats dashboard (24 Nov 2026, entries 09:45–11:30, 2R target, 2-hour exit) — compare your live column with it. Account scope follows the BREAKDOWN tab. Excluded days are left out.</div>
-    <div class="grid g3" style="margin-top:10px">
+    <div class="grid g4" style="margin-top:10px">
       <div><label class="lbl" for="ss-kind">TRADES</label><select class="sel" id="ss-kind"><option value="LIVE">Live only</option><option value="PAPER">Paper only</option><option value="ALL">Live + paper</option></select></div>
       <div><label class="lbl" for="ss-win">WINDOW (entry time)</label><select class="sel" id="ss-win"><option value="AM">Before 11:30</option><option value="PM">11:30 and after</option><option value="ALL">All day</option></select></div>
       <div><label class="lbl" for="ss-vs">STATE SIDE</label><select class="sel" id="ss-vs"><option value="ALL">With + against</option><option value="WITH">With STATE</option><option value="AGAINST">Against STATE</option><option value="NONE">No STATE (not set / STALLED)</option></select></div>
+      <div><label class="lbl" for="ss-marg">09:45 CEILING MARGIN</label><select class="sel" id="ss-marg"><option value="ALL">Any margin</option><option value="POS">1 or more (normal)</option><option value="ZERO">0 (zero margin)</option><option value="NEG">Below 0 (unwinnable)</option><option value="NONE">Not logged</option></select></div>
     </div>
   </div>
   <div class="card">
@@ -1627,6 +1674,9 @@ function parseMins(s){
   return h*60+mi;
 }
 function fmtMins(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}
+/* [v5.4.14] Clock for a minutes value that may carry seconds (imported rows). */
+function fmtClock(m){ if(m==null) return '—'; const s=Math.round(m*60); const h=Math.floor(s/3600), mi=Math.floor(s%3600/60), se=s%60;
+  return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')+(se?':'+String(se).padStart(2,'0'):''); }
 function money(n){return (n<0?'-$':'$')+Math.abs(n).toFixed(2);}
 function pv(ins){ return RULES.POINT_VALUE[ins||'MNQ']||2; }
 /* Accounts, oldest first, for the selectors. */
@@ -2885,6 +2935,23 @@ function paintAcctInfo(A){
   el.title=A.VERIFIED?'':'UNVERIFIED — confirm against the firm dashboard';
 }
 
+
+/* [v5.4.14] UNWINNABLE-DAY GUARD. A negative ceiling margin means no setup can clear
+   the minimum today. 23 Nov: the pressure was named in writing at 10:02 and the
+   first fill came at 10:22. Naming it is not the same as being stopped by it, so a
+   LIVE trade on such a day now needs the name AND a line before it will log.
+   Paper skips the guard. Recorded, never scored: no tag, no metric. */
+function dayMarg(d){ const c=(d.ceilScore===''||d.ceilScore==null)?null:+d.ceilScore;
+  const m=(d.ceilMin===''||d.ceilMin==null)?null:+d.ceilMin; return (c==null||m==null)?null:c-m; }
+function paintUnwin(){
+  const u=document.getElementById('t-unwin'); if(!u) return;
+  const g=dayMarg(day());
+  if(EDIT_IX>=0||g==null||g>=0){ u.style.display='none'; return; }
+  u.style.display='block';
+  document.getElementById('t-unwin-msg').innerHTML='<b>DAY CLOSED AT 09:45 — MARGIN '+g+'.</b> No setup can clear the minimum today. '
+    +'Tick <b>PAPER</b> to log it as paper, or name the pressure below to log it live.';
+}
+
 function paintButtons(){
   const lb=document.getElementById('logbtn'), ob=document.getElementById('ovrbtn'), cx=document.getElementById('cxlbtn');
   if(EDIT_IX>=0){
@@ -2892,11 +2959,13 @@ function paintButtons(){
     // business blocking the paperwork on a trade that was already taken.
     lb.disabled=false;
     lb.textContent='SAVE CHANGES TO THIS TRADE';
+    { const u=document.getElementById('t-unwin'); if(u) u.style.display='none'; }
     ob.style.display='none';
     cx.style.display='block';
     return;
   }
   cx.style.display='none';
+  paintUnwin();
   lb.disabled=HARD_VETO;
   lb.textContent=HARD_VETO?'LOG TRADE — BLOCKED BY VETO':'LOG TRADE';
   ob.style.display=HARD_VETO?'block':'none';
@@ -3096,7 +3165,7 @@ function render(){
     const lim=ids.length?ids.reduce((s,id)=>s+resolveAcct(id).DAILY_LOSS_LIMIT,0):DA.DAILY_LOSS_LIMIT;
     document.getElementById('v-orisk').textContent=money(OR.peak);
     document.getElementById('v-orisk-sub').textContent = OR.peak>0
-      ? (OR.lots+' lots at '+fmtMins(OR.atMins)+' \u00b7 '
+      ? (OR.lots+' lots at '+fmtClock(OR.atMins)+' \u00b7 '
          +(OR.peak/buf*100).toFixed(1)+'% of buffer'+(OR.exact?'':' (est)')
          +(ids.length>1?' \u00b7 across '+ids.length+' accounts':''))
       : '';
@@ -3136,6 +3205,8 @@ function render(){
     const f2=(x.f2==='AGREES'?'A':x.f2==='DISAGREES'?'D':x.f2==='FLAT'?'F':'—');
     const meta=abadge
       +(x.imported?'<b style="color:var(--acc)">IMPORTED</b> · ':'')
+      +(x.liveUnwin?'<b style="color:var(--r1)">LIVE ON UNWINNABLE DAY</b> · pressure '+esc(x.pressure||'')+(x.pressLine?' — “'+esc(x.pressLine)+'”':'')+' · ':'')
+      +(+x.inPx>0?'<b style="color:var(--wh)">in '+(+x.inPx).toFixed(2)+(+x.outPx>0?' → out '+(+x.outPx).toFixed(2):'')+'</b> · ':'')
       +(x.isTest?'<b style="color:var(--acc)">STATE TEST</b> · ':'')
       +(x.vsState?(x.vsState==='WITH'?'with STATE · ':'<b style="color:var(--y1)">AGAINST STATE</b> · '):'')
       +(x.mgmt?x.mgmt+' · ':'')
@@ -3216,13 +3287,53 @@ function render(){
             db.disabled=!!d.done; } }
 
   renderAccounts();
-  renderLog(); renderScope(); renderStats(); renderSetups(); paintVsState();
+  renderLog(); renderScope(); renderStats(); renderSetups(); paintVsState(); paintStopRef();
   document.getElementById('bk-when').textContent=DB.lastBackup?('last backup '+DB.lastBackup):'never backed up';
   const cb=document.getElementById('c-backup');
   cb.textContent='BACKUP '+(DB.lastBackup?DB.lastBackup.slice(5):'—');
   cb.className='chip '+(DB.lastBackup?'':'unsaved');
+  renderFresh();
   preflight();
 }
+
+
+/* [v5.4.14] DATA FRESHNESS. The three tracked metrics only move when a FULL export
+   reaches the analysis, and a journal with no backup is one cleared browser cache
+   from gone. Ages are shown, not nagged: chip always, banner at 7+ days, checklist
+   Friday to Sunday. Export and backup tick themselves when done that weekend. */
+function dayGap(a,b){ if(!a||!b) return null; return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }
+function friKeyOf(today){ const dt=new Date(today+'T12:00:00'), w=dt.getDay();
+  if(w!==5&&w!==6&&w!==0) return null; dt.setDate(dt.getDate()-(w===5?0:w===6?1:2)); return dt.toISOString().slice(0,10); }
+function renderFresh(){
+  const today=etDate();
+  const ea=dayGap(DB.lastExport,today), ba=dayGap(DB.lastBackup,today);
+  const ce=document.getElementById('c-export');
+  if(ce){ ce.textContent='EXPORT '+(DB.lastExport?DB.lastExport.slice(5):'—');
+    ce.className='chip '+((ea==null||ea>=7)?'unsaved':''); }
+  const el=document.getElementById('fresh-banner'); if(!el) return;
+  let h='';
+  if(ea==null||ea>=7||ba==null||ba>=7){
+    h+='<div class="pf warn" style="margin-bottom:10px">DATA: '
+      +(ea==null?'<b>no FULL export recorded</b>':'last FULL export <b>'+ea+' day'+(ea===1?'':'s')+' ago</b>')+' · '
+      +(ba==null?'<b>never backed up</b>':'last backup <b>'+ba+' day'+(ba===1?'':'s')+' ago</b>')
+      +'. The three tracked metrics only move when a FULL export reaches the analysis. DATA tab → EXPORT FULL and BACKUP.</div>';
+  }
+  const fk=friKeyOf(today);
+  if(fk){
+    DB.dataDrop=DB.dataDrop||{};
+    const c=DB.dataDrop[fk]||{};
+    const expDone=!!(DB.lastExport&&DB.lastExport>=fk), bkDone=!!(DB.lastBackup&&DB.lastBackup>=fk);
+    const box=(k,lab,auto)=>'<label class="nostop" style="margin:3px 0;color:var(--wh)"><input type="checkbox" '
+      +(auto?'disabled ':'onchange="setDrop(\''+fk+'\',\''+k+'\',this.checked)" ')
+      +((auto?(k==='exp'?expDone:bkDone):c[k])?'checked':'')+'/> '+lab+(auto?' <span style="color:var(--gy)">(ticks itself)</span>':'')+'</label>';
+    const all=expDone&&bkDone&&c.m15&&c.m5;
+    h+='<div class="pf '+(all?'ok':'warn')+'" style="margin-bottom:10px">FRIDAY DATA DROP · week of '+fk+(all?' — done':'')+'<br>'
+      +box('exp','FULL journal export',true)+box('bk','Backup',true)
+      +box('m15','15m MNQ export, full session',false)+box('m5','5m MNQ export, full session',false)+'</div>';
+  }
+  el.innerHTML=h;
+}
+function setDrop(fk,k,v){ DB.dataDrop=DB.dataDrop||{}; DB.dataDrop[fk]=DB.dataDrop[fk]||{}; DB.dataDrop[fk][k]=!!v; save(); }
 
 function closedKeys(){ return Object.keys(DB.days).filter(k=>DB.days[k].closed).sort(); }
 
@@ -3455,13 +3566,24 @@ function expectancy(){
    (24 Nov 2026, entries 09:45–11:30, 2R target, 2-hour exit, 0.5 pt cost). It is a reference,
    not a rule: it changes only when the dashboard is refreshed and this table is updated. */
 const STATS_SETUPS=[
-  {name:'A+ — 15m opening-range break, STATE side',            n:21, wr:61.9, r:0.53},
-  {name:'Failed break against STATE — fade back to STATE side', n:7,  wr:85.7, r:1.21},
+  {name:'A+ — 15m opening-range break, STATE side',            n:21, wr:61.9, r:0.53, med:94.8},
+  {name:'Failed break against STATE — fade back to STATE side', n:7,  wr:85.7, r:1.21, med:122.5},
   {name:'15m 3BR with STATE + sweep',                           n:11, wr:81.8, r:0.58},
   {name:'15m 3BR with STATE',                                   n:17, wr:70.6, r:0.39},
   {name:'5m 3BR with STATE',                                    n:54, wr:38.9, r:0.06},
   {name:'Prior-day 3BR retest',                                 n:null, wr:null, r:null}
 ];
+
+/* [v5.4.14] The backtest's own scoring: 2R target, 2-hour time exit, stop = −1R. */
+function rule2h(t){
+  const sp=+t.stopPts||0; if(!(sp>0)) return null;
+  if(t.rr==='STOP') return -1;
+  const m=t.r2At?parseMins(t.r2At):null;
+  if(m!=null&&m>=t.mins&&m<=t.mins+120) return 2;
+  const ip=+t.inPx||0, x=+t.px2h||0;
+  if(ip>0&&x>0){ const r=(x-ip)*(t.dir==='LONG'?1:-1)/sp; return Math.max(-1,Math.min(2,r)); }
+  return null;
+}
 function isStatsSetup(name){ return STATS_SETUPS.some(x=>x.name===name); }
 function paintVsState(){
   const el=document.getElementById('t-vsstate'); if(!el) return;
@@ -3486,7 +3608,8 @@ function setupPositions(){
       if(!inScope(id)) return;
       const risk=m.reduce((x,t)=>Math.max(x,+t.risk||0),0);
       out.push({date:k,setup:first.setup||'',dir:first.dir,mins:P.mins,paper:!!first.paper,
-        vs:vsStateOf(first,d),pnl:P.pnl,res:P.res,risk:risk,r:risk>0?P.pnl/risk:null});
+        vs:vsStateOf(first,d),pnl:P.pnl,res:P.res,risk:risk,r:risk>0?P.pnl/risk:null,
+        marg:dayMarg(d),r2h:rule2h(first)});
     });
   });
   return out;
@@ -3497,6 +3620,8 @@ function ssAgg(list){
   const net=n?list.reduce((s,p)=>s+p.pnl,0):null;
   return {n:n,wr:n?w/n*100:null,avgR:R.length?R.reduce((s,p)=>s+p.r,0)/R.length:null,
     totR:R.length?R.reduce((s,p)=>s+p.r,0):null,nR:R.length,net:net,avg$:n?net/n:null,
+    avgR2:(()=>{ const Z=list.filter(p=>p.r2h!=null); return Z.length?Z.reduce((s,p)=>s+p.r2h,0)/Z.length:null; })(),
+    nR2:list.filter(p=>p.r2h!=null).length,
     days:new Set(list.map(p=>p.date)).size};
 }
 function ssFmtR(v){ return v==null?'—':(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'R'; }
@@ -3505,38 +3630,55 @@ function ssCls(v){ return v==null?'dim':(v>0.004?'win':(v<-0.004?'loss':'be')); 
 function renderSetups(){
   const tb=document.getElementById('ss-table'); if(!tb) return;
   const kind=document.getElementById('ss-kind').value, win=document.getElementById('ss-win').value,
-        vs=document.getElementById('ss-vs').value;
-  let P=setupPositions();
+        vs=document.getElementById('ss-vs').value, mg=document.getElementById('ss-marg').value;
+  const mOk=p=>mg==='ALL'||(mg==='POS'&&p.marg!=null&&p.marg>=1)||(mg==='ZERO'&&p.marg===0)||(mg==='NEG'&&p.marg!=null&&p.marg<0)||(mg==='NONE'&&p.marg==null);
+  let P=setupPositions().filter(mOk);
   if(kind==='LIVE') P=P.filter(p=>!p.paper); else if(kind==='PAPER') P=P.filter(p=>p.paper);
   if(win==='AM') P=P.filter(p=>p.mins>=0&&p.mins<690); else if(win==='PM') P=P.filter(p=>p.mins>=690);
   if(vs==='WITH') P=P.filter(p=>p.vs==='WITH'); else if(vs==='AGAINST') P=P.filter(p=>p.vs==='AGAINST'); else if(vs==='NONE') P=P.filter(p=>!p.vs);
   document.getElementById('ss-n').textContent=P.length+' position'+(P.length===1?'':'s');
-  const head='<tr><th>SETUP</th><th>POSITIONS</th><th>DAYS</th><th>WIN RATE</th><th>AVG R</th><th>TOTAL R</th><th>NET $</th><th>AVG $</th><th>TESTED n</th><th>TESTED WIN</th><th>TESTED AVG R</th></tr>';
+  const head='<tr><th>SETUP</th><th>POSITIONS</th><th>DAYS</th><th>WIN RATE</th><th>AVG R</th><th>TOTAL R</th><th>R · 2h RULE</th><th>NET $</th><th>AVG $</th><th>TESTED n</th><th>TESTED WIN</th><th>TESTED AVG R</th></tr>';
   const row=(name,a,t)=>'<tr><td>'+esc(name)+'</td><td>'+a.n+'</td><td>'+a.days+'</td>'
     +'<td>'+(a.wr==null?'—':a.wr.toFixed(0)+'%')+'</td>'
     +'<td class="'+ssCls(a.avgR)+'">'+ssFmtR(a.avgR)+(a.nR&&a.nR<a.n?' <span class="dim">('+a.nR+')</span>':'')+'</td>'
     +'<td class="'+ssCls(a.totR)+'">'+ssFmtR(a.totR)+'</td>'
+    +'<td class="'+ssCls(a.avgR2)+'">'+ssFmtR(a.avgR2)+(a.nR2?' <span class="dim">('+a.nR2+')</span>':'')+'</td>'
     +'<td class="'+ssCls(a.net)+'">'+ssFmt$(a.net)+'</td><td class="'+ssCls(a.avg$)+'">'+ssFmt$(a.avg$)+'</td>'
     +'<td class="tst">'+(t&&t.n!=null?t.n:'—')+'</td><td class="tst">'+(t&&t.wr!=null?t.wr.toFixed(0)+'%':'—')+'</td><td class="tst">'+(t&&t.r!=null?ssFmtR(t.r):'—')+'</td></tr>';
-  let h=head+'<tr class="ss-grp"><td colspan="11">STATS SETUPS</td></tr>';
+  let h=head+'<tr class="ss-grp"><td colspan="12">STATS SETUPS</td></tr>';
   STATS_SETUPS.forEach(t=>{ h+=row(t.name,ssAgg(P.filter(p=>p.setup===t.name)),t); });
   const others={};
   P.filter(p=>!isStatsSetup(p.setup)).forEach(p=>{ const k=p.setup||'setup not recorded'; (others[k]=others[k]||[]).push(p); });
   const ok=Object.keys(others).sort((a,b)=>others[b].length-others[a].length);
-  if(ok.length){ h+='<tr class="ss-grp"><td colspan="11">OTHER SETUPS (no backtest)</td></tr>'; ok.forEach(k=>{ h+=row(k,ssAgg(others[k]),null); }); }
+  if(ok.length){ h+='<tr class="ss-grp"><td colspan="12">OTHER SETUPS (no backtest)</td></tr>'; ok.forEach(k=>{ h+=row(k,ssAgg(others[k]),null); }); }
   const all=ssAgg(P), st=ssAgg(P.filter(p=>isStatsSetup(p.setup)));
-  h+='<tr class="ss-grp"><td colspan="11">TOTALS</td></tr>'+row('All stats setups',st,null)+row('Everything in view',all,null);
+  h+='<tr class="ss-grp"><td colspan="12">TOTALS</td></tr>'+row('All stats setups',st,null)+row('Everything in view',all,null);
   tb.innerHTML=h;
   document.getElementById('ss-foot').innerHTML='A small sample says little: the backtest needed 20+ trades before its ranges stopped crossing zero, and so will yours. '
-    +'<b>AVG R (n)</b> = how many positions had a stop logged. Positions with no setup recorded are listed so they can be fixed in RUNNING LOG.';
+    +'<b>AVG R (n)</b> = how many positions had a stop logged. <b>R · 2h RULE</b> = the backtest\'s scoring (2R within 2 hours, else the price at 2 hours, −1R if stopped); (n) = positions with the fields filled. Positions with no setup recorded are listed so they can be fixed in RUNNING LOG.';
   // with vs against, stats setups, before 11:30, same kind filter
-  let Q=setupPositions().filter(p=>isStatsSetup(p.setup)&&p.mins<690);
+  let Q=setupPositions().filter(p=>isStatsSetup(p.setup)&&p.mins<690).filter(mOk);
   if(kind==='LIVE') Q=Q.filter(p=>!p.paper); else if(kind==='PAPER') Q=Q.filter(p=>p.paper);
   const vt=document.getElementById('ss-vs-table');
-  vt.innerHTML='<tr><th>STATE SIDE</th><th>POSITIONS</th><th>DAYS</th><th>WIN RATE</th><th>AVG R</th><th>TOTAL R</th><th>NET $</th><th>AVG $</th><th></th><th></th><th></th></tr>'
+  vt.innerHTML='<tr><th>STATE SIDE</th><th>POSITIONS</th><th>DAYS</th><th>WIN RATE</th><th>AVG R</th><th>TOTAL R</th><th>R · 2h RULE</th><th>NET $</th><th>AVG $</th><th></th><th></th><th></th></tr>'
     +[['With STATE','WITH'],['Against STATE','AGAINST'],['No STATE side','']].map(([lab,v])=>row(lab,ssAgg(Q.filter(p=>(p.vs||'')===v)),null)).join('');
 }
-['ss-kind','ss-win','ss-vs'].forEach(id=>{ document.addEventListener('change',e=>{ if(e.target&&e.target.id===id) renderSetups(); }); });
+
+/* [v5.4.14] STOP CHECK — information only. The setups with a measured edge were
+   tested with structural stops far wider than the cap. Until the stop rule is
+   decided, the form shows both numbers side by side and enforces neither. */
+function paintStopRef(){
+  const el=document.getElementById('t-stop-ref'); if(!el) return;
+  const s=STATS_SETUPS.find(x=>x.name===document.getElementById('t-setup').value);
+  if(!s||!s.med){ el.textContent=''; return; }
+  const v=Math.abs(+document.getElementById('t-stop').value||0), cap=CFG.STOP_CAP_TICKS*CFG.TICK_SIZE;
+  el.textContent='tested median stop '+s.med+' pts · yours '+(v?v+' pts':'—')+' · cap '+cap+' pts';
+  el.className='tickecho'+(v>cap?' warn':'');
+}
+document.addEventListener('input',e=>{ if(e.target&&e.target.id==='t-stop') paintStopRef(); });
+document.addEventListener('change',e=>{ if(e.target&&e.target.id==='t-setup') paintStopRef(); });
+
+['ss-kind','ss-win','ss-vs','ss-marg'].forEach(id=>{ document.addEventListener('change',e=>{ if(e.target&&e.target.id===id) renderSetups(); }); });
 document.addEventListener('change',e=>{ if(e.target&&(e.target.id==='t-dir'||e.target.id==='f-panelf')) paintVsState(); });
 
 function renderStats(){
@@ -4290,10 +4432,14 @@ function editTrade(i){
   document.getElementById('t-depth').value=t.depth||'';
   document.getElementById('t-rr').value=t.rr||'';
   document.getElementById('t-paper').checked=!!t.paper;
+  document.getElementById('t-inpx').value=(+t.inPx>0?t.inPx:'');
+  document.getElementById('t-r2at').value=t.r2At||'';
+  document.getElementById('t-px2h').value=(+t.px2h>0?t.px2h:'');
   document.getElementById('t-sweep').value=t.sweep||'';
   document.getElementById('t-addinfo').textContent=t.isAdd?('ADD #'+t.addN+(t.addFirstPts!=null?' · first entry '+(t.addFirstPts>0?'+':'')+t.addFirstPts+' pts at this add':'')):'\u00a0';
   document.getElementById('t-sttest').checked=isStTest(t,d);
   document.getElementById('t-note').value=t.note||'';
+  { const fe=document.getElementById('t-fills'); if(fe) fe.textContent=(+t.inPx>0)?('Broker fills (read-only): in '+(+t.inPx).toFixed(2)+(+t.outPx>0?' → out '+(+t.outPx).toFixed(2):'')):''; }
   document.getElementById('t-mae').value=(+t.mae||'')||'';
   document.getElementById('t-mfe').value=(+t.mfe||'')||'';
   document.getElementById('t-run').value=(+t.postRun||'')||'';
@@ -4306,7 +4452,8 @@ function editTrade(i){
 }
 function cancelEdit(){
   EDIT_IX=-1;
-  ['t-pnl','t-note','t-time','t-out','t-stop','t-mae','t-mfe','t-run'].forEach(id=>document.getElementById(id).value='');
+  ['t-pnl','t-note','t-time','t-out','t-stop','t-mae','t-mfe','t-run','t-inpx','t-r2at','t-px2h','t-press','t-pressline'].forEach(id=>document.getElementById(id).value='');
+  { const fe=document.getElementById('t-fills'); if(fe) fe.textContent=''; }
   document.getElementById('t-nostop').checked=false;
   document.getElementById('t-tp').value=''; document.getElementById('t-tact').value='';
   document.getElementById('t-grp').value='';
@@ -4362,6 +4509,17 @@ function addTrade(override){
     window:'',flags:[],streakBefore:0
   };
   if(t.res==='LOSS'&&t.pnl>0) t.pnl=-t.pnl;
+  /* [v5.4.14] guard + paper scoring fields */
+  { const g=dayMarg(d);
+    if(EDIT_IX<0&&g!=null&&g<0&&!t.paper){
+      const p=document.getElementById('t-press').value, l=document.getElementById('t-pressline').value.trim();
+      if(!p||!l){ const u=document.getElementById('t-unwin'); u.style.outline='2px solid var(--r1)';
+        u.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>{u.style.outline='';},2500); return; }
+      t.liveUnwin=true; t.pressure=p; t.pressLine=l;
+    } }
+  { const ip=+document.getElementById('t-inpx').value; if(ip>0) t.inPx=ip;
+    t.r2At=document.getElementById('t-r2at').value||'';
+    const x2=+document.getElementById('t-px2h').value; t.px2h=x2>0?x2:null; }
   if(EDIT_IX>=0&&d.trades[EDIT_IX]){
     const old=d.trades[EDIT_IX];
     /* [v5.1.0] addTrade() rebuilds the row from the form, and inPx/outPx are
@@ -4369,7 +4527,8 @@ function addTrade(override){
        prices. Peak open risk then fell back from the exact stop-level walk to
        an estimate that "can only overstate", and the app tells you to tap
        every imported row to complete it. Carry them through. */
-    if(old.inPx!=null)  t.inPx=old.inPx;
+    if(old.inPx!=null&&(old.imported||t.inPx==null))  t.inPx=old.inPx;   // [v5.4.14] broker fills win; hand entry may be edited
+    if(old.liveUnwin){ t.liveUnwin=true; t.pressure=old.pressure; t.pressLine=old.pressLine; }
     if(old.outPx!=null) t.outPx=old.outPx;
     if(old.sec!=null)    t.sec=old.sec;          // [v5.4.3] keep the broker's seconds
     if(old.outSec!=null) t.outSec=old.outSec;
@@ -4381,7 +4540,8 @@ function addTrade(override){
     d.trades.push(t);
   }
   recompute(d);
-  ['t-pnl','t-note','t-time','t-out','t-stop','t-mae','t-mfe','t-run'].forEach(id=>document.getElementById(id).value='');
+  ['t-pnl','t-note','t-time','t-out','t-stop','t-mae','t-mfe','t-run','t-inpx','t-r2at','t-px2h','t-press','t-pressline'].forEach(id=>document.getElementById(id).value='');
+  { const fe=document.getElementById('t-fills'); if(fe) fe.textContent=''; }
   document.getElementById('t-nostop').checked=false;
   document.getElementById('t-tp').value=''; document.getElementById('t-tact').value='';
   document.getElementById('t-grp').value='';
@@ -4475,7 +4635,8 @@ const HEAD31=HEAD19.concat(['time_out','hold_min','setup','trigger','location','
   /* [v5.4.8] Appended, never inserted. */
   'htf_gap','tbr_entry_depth','r_reached','paper','tbr_15m','setup_a',
   /* [v5.4.9] */ 'bar2_sweep',
-  /* [v5.4.12] Appended, never inserted. */ 'stats_setup']);
+  /* [v5.4.12] Appended, never inserted. */ 'stats_setup',
+  /* [v5.4.14] Appended, never inserted. */ 'pressure','pressure_line','r2_reached_at','price_at_2h_exit','r_2h_rule']);
 function soDayCols(d){ return [d.soFired||'', d.soCleared||'', (d.soFires===''||d.soFires==null)?'':+d.soFires,
   d.soSrc||'', (d.soFired?(d.soSide||'LONG'):'')]; }
 const HEADPASS=['date','account','time_et','instrument','would_have_been','panel_p','why_not','what_happened','points','note','htf_gap','tbr_entry_depth','bar2_sweep'];
@@ -4521,7 +4682,7 @@ function buildRows(wide){
         .concat(dayCols(d))
         .concat([(d.stTestDay?'DAY':''),'','',''])
         .concat(['','','','',''])
-        .concat(soDayCols(d)).concat(['','']).concat(['','','','','','','','']).concat(['','','','','','','']).concat([''])):base);
+        .concat(soDayCols(d)).concat(['','']).concat(['','','','','','','','']).concat(['','','','','','','']).concat(['']).concat(['','','','',''])):base);
     }
     d.trades.forEach(t=>{
       const base=[k,n,(t.ins||'MNQ'),fmtMins(t.mins),t.window,t.dir,t.qty,t.conf,t.res,(+t.pnl||0).toFixed(2),
@@ -4564,7 +4725,8 @@ function buildRows(wide){
         .concat([(t.isAdd?'YES':''),(t.isAdd?t.addN:''),(t.addFirstPts!=null?t.addFirstPts:''),(t.addPa||''),(t.zpt||'')])
         .concat(soDayCols(d)).concat([shakeoutAt(d,t.mins),vsShakeoutOf(t,d)])
         .concat([t.sawPat||'',t.sawLead||'',t.sawFlow||'',t.sawMkt||'',t.sawCtx||'',t.sawVs||'',sawCount(t),is5m3br(t)?'YES':''])
-        .concat([t.gap||'',t.depth||'',t.rr||'',(t.paper?'YES':''),(is15m3br(t)?'YES':''),(isSetupA(t,d)?'YES':''),t.sweep||'']).concat([isStatsSetup(t.setup)?'YES':''])):base);
+        .concat([t.gap||'',t.depth||'',t.rr||'',(t.paper?'YES':''),(is15m3br(t)?'YES':''),(isSetupA(t,d)?'YES':''),t.sweep||'']).concat([isStatsSetup(t.setup)?'YES':''])
+        .concat([t.pressure||'',t.pressLine||'',t.r2At||'',(+t.px2h>0?t.px2h:''),(rule2h(t)!=null?rule2h(t).toFixed(3):'')])):base);
     });
   });
   return out;
@@ -4586,6 +4748,7 @@ function dumpCSV(wide,prefix){
   const rows=buildRows(wide);
   if(!rows.length){ flashCopy('Nothing to export yet. Close out at least one day first.',true); return; }
   const head=(wide?HEAD31:HEAD19).join(',');
+  if(wide){ DB.lastExport=etDate(); save(); }   // [v5.4.14]
   dl([head].concat(rows.map(r=>r.map(q).join(','))).join('\n'),'text/csv',prefix+etDate()+'.csv');
 }
 
@@ -4595,6 +4758,7 @@ function doCopy(wide,where){
   const rows=buildRows(wide);
   if(!rows.length){ flashCopy('Nothing to copy yet. Close out at least one day first.',true); return; }
   const text=rows.map(r=>r.map(tsvCell).join('\t')).join('\n');
+  if(wide){ DB.lastExport=etDate(); save(); }   // [v5.4.14]
   const days=new Set(rows.map(r=>r[0])).size;
   const msg=rows.length+' rows · '+days+' day'+(days>1?'s':'')+' · '+(wide?HEAD31.length:HEAD19.length)+' columns copied. '+where;
   const ok=()=>flashCopy(msg,false);
@@ -5197,7 +5361,8 @@ async function load(){
     else if(id==='f-plfires')   d.plFires=v;
     /* A price-lie clock entered on a day whose PRICE LIE box is unticked is a
        contradiction the file would carry silently. Tick it. */
-    if((id==='f-plfired'||id==='f-plfires')&&v&&!d.priceLie){
+    /* [v5.4.14] A typed 0 is "never fired" — it must not tick the veto. */
+    if(((id==='f-plfired'&&v)||(id==='f-plfires'&&+v>0))&&!d.priceLie){
       d.priceLie=true;
       const cb=document.getElementById('f-pricelie'); if(cb) cb.checked=true;
     }
