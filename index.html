@@ -1,5 +1,18 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.4.17 — 28 Nov 2026
+<!-- EDGEIQ Journal v5.4.18 — 29 Nov 2026
+     v5.4.18 — SMOOTHER ENTRY, from the 29 Nov backup review:
+       (1) SAME AS PREVIOUS TRADE button: copies score, F2, location, setup, trigger, the six WHAT I SAW fields,
+           range, HTF gap and zone from the nearest earlier trade that has them. A burst of fills from one idea
+           (23 Nov: six fills, five left blank) fills in one tap per row.
+       (2) Day banner: "N trades still need score / setup", and a "09:45 lock not logged" banner on any trading
+           weekday whose STATE or ceiling is blank — a no-trade day included. CLOSE DAY refuses until both are
+           filled. I AM DONE is NOT gated: stopping must be recordable the moment it is decided.
+       (3) PAPER is disabled on imported rows — an imported row is a broker fill. On load, any imported row
+           ticked PAPER is unticked (27 Nov 10:06 was). STATE TEST stays available: it is a live-trade plan.
+       (4) The 2-hour-rule fields (2R reached at, price at the 2-hour exit) show only for A+ and Setup 2, and are
+           cleared on save for any other setup. On load they are cleared from rows of other setups.
+       (5) Saturdays, Sundays and cash-market holidays are no longer stored as empty days.
+       (6) The "$100 STATE TEST RISK" flag is gone while RULES.PER_TRADE_RISK_CAP is off — stop sized by the setup.
      v5.4.17 — STOP SIZED BY THE SETUP, decided by Marc 28 Nov 2026 09:37. No stop limit anywhere in the app:
        (1) the negative-margin rule drops its 100-pt condition — A+ or Setup 2 at 1 MNQ, any stop;
        (2) STATE-test sizing no longer divides $RISK_PER_TRADE by the stop when RULES.PER_TRADE_RISK_CAP is off
@@ -139,7 +152,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.4.17</title>
+<title>EDGEIQ — Journal v5.4.18</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -313,7 +326,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.4.17</div>
+    <div class="chip" title="build version">v5.4.18</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -490,6 +503,11 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
       <div><label class="lbl" for="t-dir">DIRECTION</label><select class="sel" id="t-dir"><option>LONG</option><option>SHORT</option></select><div class="help" id="t-vsstate" style="margin-top:4px">—</div></div>
     </div>
 
+    <!-- [v5.4.18] -->
+    <div style="margin:0 0 7px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="btn" id="t-same" onclick="sameAsPrev()">SAME AS PREVIOUS TRADE</button>
+      <span class="help" id="t-same-msg">Copies score, F2, location, setup, trigger and WHAT I SAW from the last trade that has them.</span>
+    </div>
     <div class="grid g4" style="margin-bottom:7px">
       <div><label class="lbl" for="t-qty">CONTRACTS</label><select class="sel" id="t-qty"></select></div>
       <div><label class="lbl" for="t-conf">PANEL P AT ENTRY</label><select class="sel" id="t-conf"><option value="">not recorded</option><option>6/6</option><option>5/6</option><option>4/6</option><option>3/6</option><option>2/6 or less</option></select></div>
@@ -679,12 +697,12 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
       <div class="help" style="margin-top:18px">Shorts: did bar 2 make a new high? Longs: a new low? Backtest: no-sweep 3BRs carried the losses.</div>
     </div>
     <!-- [v5.4.14] Score a setup the way the backtest does: 2R target, 2-hour exit. -->
-    <div class="grid g3" style="margin-bottom:4px">
+    <div class="grid g3" style="margin-bottom:4px" id="t-2h-box">
       <div><label class="lbl" for="t-inpx">ENTRY PRICE (hand-logged / paper)</label><input class="inp" id="t-inpx" type="number" step="0.25" placeholder="26379.25"/></div>
       <div><label class="lbl" for="t-r2at">2R REACHED AT (ET)</label><input class="inp" id="t-r2at" type="time" step="60"/></div>
       <div><label class="lbl" for="t-px2h">PRICE AT THE 2-HOUR EXIT</label><input class="inp" id="t-px2h" type="number" step="0.25" placeholder="26600.00"/></div>
     </div>
-    <div class="help" style="margin:0 0 7px">Scores the trade the way the backtest does: 2R if reached within 2 hours of entry, otherwise the price at entry + 2 hours, −1R if stopped first (R REACHED = Stopped). Needs the stop and an entry price. Shown as <b>R · 2h RULE</b> on SETUP STATS.</div>
+    <div class="help" style="margin:0 0 7px" id="t-2h-help">A+ and Setup 2 only. Scores the trade the way the backtest does: 2R if reached within 2 hours of entry, otherwise the price at entry + 2 hours, −1R if stopped first (R REACHED = Stopped). Needs the stop and an entry price. Shown as <b>R · 2h RULE</b> on SETUP STATS.</div>
 
     <div class="grid g3" style="margin-bottom:4px">
       <div><label class="lbl" for="t-mae">HEAT — MAE (PTS)</label><input class="inp" id="t-mae" type="number" step="0.25" min="0" placeholder="4.25"/><div class="tickecho" id="t-mae-tk">&nbsp;</div></div>
@@ -2236,7 +2254,7 @@ function analyze(t,prior,d,openBefore){
      the self-imposed day stop. State both: the % of the session budget tells you
      the trade is oversized, the % of the buffer tells you what it costs if the
      whole thing goes wrong. */
-  else if(TEST){
+  else if(TEST&&RULES.PER_TRADE_RISK_CAP){   // [v5.4.18] off while the stop is sized by the setup
     const allowed=+A.RISK_PER_TRADE||100;
     if(risk>allowed+0.01) f.push('RISK $'+risk.toFixed(2)+' OVER THE $'+allowed.toFixed(2)+' STATE TEST RISK — plan v1');
   }
@@ -3332,6 +3350,42 @@ function render(){
 function dayGap(a,b){ if(!a||!b) return null; return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }
 function friKeyOf(today){ const dt=new Date(today+'T12:00:00'), w=dt.getDay();
   if(w!==5&&w!==6&&w!==0) return null; dt.setDate(dt.getDate()-(w===5?0:w===6?1:2)); return dt.toISOString().slice(0,10); }
+/* [v5.4.18] SMOOTHER ENTRY helpers. */
+const CASH_HOLIDAYS=['2026-11-26','2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'];
+function isTradingDate(k){ const w=new Date(k+'T12:00:00').getDay(); return w!==0&&w!==6&&CASH_HOLIDAYS.indexOf(k)<0; }
+function is2hSetup(name){ return NEG_OK.indexOf(name||'')>=0; }
+function unfilledTrades(d){ return (d&&d.trades||[]).filter(t=>!t.paper&&(!t.conf||!t.setup)); }
+function lockMissing(k,d){
+  if(!d||!isTradingDate(k)) return false;
+  const today=etDate();
+  if(k>today) return false;
+  if(k===today&&etMins()<585) return false;
+  return !d.panelF||d.ceilScore===''||d.ceilScore==null||d.ceilMin===''||d.ceilMin==null;
+}
+function isEmptyDay(d){
+  return !(d.trades&&d.trades.length)&&!(d.passes&&d.passes.length)&&!d.panelF&&!d.phaseF&&!d.momF
+    &&(d.ceilScore===''||d.ceilScore==null)&&(d.ceilMin===''||d.ceilMin==null)&&!d.note&&!d.grade&&!d.fix&&!d.priceLie&&!d.closed;
+}
+function pruneDays(){ Object.keys(DB.days||{}).forEach(k=>{ if(!isTradingDate(k)&&isEmptyDay(DB.days[k])&&k!==VIEW) delete DB.days[k]; }); }
+function paint2h(){
+  const on=is2hSetup(document.getElementById('t-setup').value);
+  ['t-2h-box','t-2h-help'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display=on?'':'none'; });
+}
+function sameIds(){ return [['t-conf','conf'],['t-f2','f2'],['t-loc','loc'],['t-setup','setup'],['t-trig','trig'],['t-rng','rng'],['t-gap','gap'],['t-zpt','zpt']].concat(SAW_IDS.map(([id,k])=>[id,k])); }   // lazy: SAW_IDS is declared further down
+function sameAsPrev(){
+  const d=day(), tr=d.trades||[];
+  const upto=EDIT_IX>=0?EDIT_IX:tr.length;
+  let src=null;
+  for(let i=upto-1;i>=0;i--){ if(tr[i]&&(tr[i].conf||tr[i].setup)){ src=tr[i]; break; } }
+  const msg=document.getElementById('t-same-msg');
+  if(!src){ if(msg) msg.textContent='No earlier trade today has a score or setup to copy.'; return; }
+  sameIds().forEach(([id,k])=>{ const e=document.getElementById(id); if(!e) return;
+    const v=src[k]||'';
+    if(e.tagName==='SELECT'&&v&&![...e.options].some(o=>(o.value||o.text)===v)){ const o=document.createElement('option'); o.text=v; e.add(o); }
+    e.value=v; });
+  if(msg) msg.textContent='Copied from the '+fmtMins(src.mins)+' trade. Check the trigger — a new entry is a new decision.';
+  paint2h(); preflight(); paintDerived(); paintStopRef();
+}
 function renderFresh(){
   const today=etDate();
   const ea=dayGap(DB.lastExport,today), ba=dayGap(DB.lastBackup,today);
@@ -3359,6 +3413,10 @@ function renderFresh(){
       +box('exp','FULL journal export',true)+box('bk','Backup',true)
       +box('m15','15m MNQ export, full session',false)+box('m5','5m MNQ export, full session',false)+'</div>';
   }
+  { const d=DB.days[VIEW], u=unfilledTrades(d);   // [v5.4.18]
+    if(u.length) h+='<div class="pf warn" style="margin-bottom:10px"><b>'+u.length+' trade'+(u.length===1?'':'s')+' still need'+(u.length===1?'s':'')+' a score and a setup</b> — '
+      +u.map(t=>fmtMins(t.mins)).join(', ')+'. Tap the row; SAME AS PREVIOUS TRADE fills a burst from one idea.</div>';
+    if(lockMissing(VIEW,d||{})) h+='<div class="pf warn" style="margin-bottom:10px"><b>09:45 LOCK NOT LOGGED</b> — STATE, PHASE, MOMENTUM, CEILING and MINIMUM. Fill it on a no-trade day too: it is how the margin record fills in.</div>'; }
   el.innerHTML=h;
 }
 function setDrop(fk,k,v){ DB.dataDrop=DB.dataDrop||{}; DB.dataDrop[fk]=DB.dataDrop[fk]||{}; DB.dataDrop[fk][k]=!!v; save(); }
@@ -4459,7 +4517,8 @@ function editTrade(i){
   document.getElementById('t-gap').value=t.gap||'';
   document.getElementById('t-depth').value=t.depth||'';
   document.getElementById('t-rr').value=t.rr||'';
-  document.getElementById('t-paper').checked=!!t.paper;
+  document.getElementById('t-paper').checked=!!t.paper&&!t.imported;
+  document.getElementById('t-paper').disabled=!!t.imported;   // [v5.4.18]
   document.getElementById('t-inpx').value=(+t.inPx>0?t.inPx:'');
   document.getElementById('t-r2at').value=t.r2At||'';
   document.getElementById('t-px2h').value=(+t.px2h>0?t.px2h:'');
@@ -4471,6 +4530,7 @@ function editTrade(i){
   document.getElementById('t-mae').value=(+t.mae||'')||'';
   document.getElementById('t-mfe').value=(+t.mfe||'')||'';
   document.getElementById('t-run').value=(+t.postRun||'')||'';
+  paint2h();
   paintDerived();
   document.getElementById('t-qty').value=String(t.qty);   // before paintQty, so it is preserved
   paintQty();
@@ -4549,7 +4609,8 @@ function addTrade(override){
     } }
   { const ip=+document.getElementById('t-inpx').value; if(ip>0) t.inPx=ip;
     t.r2At=document.getElementById('t-r2at').value||'';
-    const x2=+document.getElementById('t-px2h').value; t.px2h=x2>0?x2:null; }
+    const x2=+document.getElementById('t-px2h').value; t.px2h=x2>0?x2:null;
+    if(!is2hSetup(t.setup)){ t.r2At=''; t.px2h=null; } }   // [v5.4.18] only A+ / Setup 2 are scored by the 2-hour rule
   if(EDIT_IX>=0&&d.trades[EDIT_IX]){
     const old=d.trades[EDIT_IX];
     /* [v5.1.0] addTrade() rebuilds the row from the form, and inPx/outPx are
@@ -4564,6 +4625,7 @@ function addTrade(override){
     if(old.sec!=null)    t.sec=old.sec;          // [v5.4.3] keep the broker's seconds
     if(old.outSec!=null) t.outSec=old.outSec;
     t.imported=!!old.imported;                        // an edited import is still an import
+    if(t.imported) t.paper=false;                     // [v5.4.18] a broker fill is never paper
     t.override=!!override||!!old.override;
     d.trades[EDIT_IX]=t;
     EDIT_IX=-1;
@@ -4582,6 +4644,7 @@ function addTrade(override){
   document.getElementById('t-depth').value=''; document.getElementById('t-rr').value=''; document.getElementById('t-sweep').value='';
   SAW_IDS.forEach(([id])=>{ document.getElementById(id).value=''; });
   document.getElementById('t-sttest').checked=!!d.stTestDay;
+  document.getElementById('t-paper').disabled=false;   // [v5.4.18] back to a new, hand-logged trade
   /* RANGE USED is a habit, not a per-trade choice — leave it set for the next trade. */
   save();
 }
@@ -4612,6 +4675,9 @@ function setPassOutcome(i,v){ const d=day(); if(d.passes&&d.passes[i]){ d.passes
 function delTrade(i){ const d=day(); d.trades.splice(i,1); if(EDIT_IX===i)EDIT_IX=-1; else if(EDIT_IX>i)EDIT_IX--; recompute(d); save(); }
 function closeDay(){
   const d=day();
+  { const u=unfilledTrades(d);   // [v5.4.18]
+    if(u.length){ alert(u.length+' trade'+(u.length===1?'':'s')+' still need'+(u.length===1?'s':'')+' a Panel P score and a setup ('+u.map(t=>fmtMins(t.mins)).join(', ')+'). Tap each row — SAME AS PREVIOUS TRADE fills a burst from one idea.'); return; }
+    if(lockMissing(VIEW,d)){ alert('Log the 09:45 lock first: STATE, PHASE, MOMENTUM and the ceiling / minimum. A no-trade day needs it too — it is how the margin record fills in.'); return; } }
   if(!d.grade){ alert('Set a process grade first. The grade is the point — P&L is already recorded.'); return; }
   if(!d.fix){ alert('Pick the one thing to fix tomorrow. A category, not a sentence — that is what makes the pattern countable at 30 days.'); return; }
   d.closed=true; save();
@@ -5364,11 +5430,14 @@ function migrate(){
          the oversize days vanish. A migration repairs missing fields; it must
          never overwrite a recorded one. The cap belongs in the flags. */
       t.qty=Math.max(1,+t.qty||1);
+      /* [v5.4.18] a broker fill is never paper; 2-hour-rule fields only on A+ / Setup 2 */
+      if(t.imported&&t.paper) t.paper=false;
+      if(!is2hSetup(t.setup)&&(t.r2At||t.px2h)){ t.r2At=''; t.px2h=null; }
     });
     recompute(d);
   });
 }
-async function save(){ await S.set(KEY,JSON.stringify(DB)); render(); }
+async function save(){ pruneDays(); await S.set(KEY,JSON.stringify(DB)); render(); }   // [v5.4.18] prune empty non-trading days
 async function load(){
   const raw=await S.get(KEY);
   if(raw){ try{ DB=JSON.parse(raw)||{days:{}}; }catch(e){ DB={days:{}}; } }
@@ -5505,7 +5574,7 @@ document.getElementById('dd-excl').addEventListener('change',e=>{
   else d.note=e.target.value;
   save();
 }));
-['t-conf','t-ins','t-sttest','t-setup','t-qty'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{preflight();paintDerived();}));   // [v5.4.16] setup + qty feed the negative-margin rule
+['t-conf','t-ins','t-sttest','t-setup','t-qty'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{preflight();paintDerived();paint2h();}));   // [v5.4.18] paint2h   // [v5.4.16] setup + qty feed the negative-margin rule
 document.getElementById('t-stop').addEventListener('input',()=>{preflight();paintDerived();});
 ['t-mae','t-mfe','t-run','t-pnl','t-qty','t-res'].forEach(id=>{
   const e=document.getElementById(id); if(e){ e.addEventListener('input',paintDerived); e.addEventListener('change',paintDerived); }
