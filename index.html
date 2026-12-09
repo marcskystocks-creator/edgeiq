@@ -1,5 +1,15 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.4.18 — 29 Nov 2026
+<!-- EDGEIQ Journal v5.5.0 — 9 Dec 2026
+     v5.5.0 — LIVE ACCOUNT, Marc 9 Dec: a personal NinjaTrader account with his own money.
+       (1) New firm in the catalog: NinjaTrader · Personal futures account · Own capital. No firm rules —
+           the hard floor, session stop and max contracts are Marc's. Its balance is COMPUTED: opening
+           deposit + deposits − withdrawals − other costs + net trading P&L, so sizing follows real equity.
+       (2) New LIVE tab: balance, room to the floor, drawdown from peak, today vs the session stop,
+           equity curve, monthly table, day stats, cash ledger, statement reconciliation, tax set-aside.
+       (3) NinjaTrader imports: Trade Performance "Trades" grid export (matched round trips) and the
+           "Executions" export (fill level). 12-hour AM/PM stamps are now read correctly.
+       (4) Personal accounts are left out of the prop-firm LIFETIME paid-in/withdrawn scoreboard.
+     v5.4.18 — 29 Nov 2026
      v5.4.18 — SMOOTHER ENTRY, from the 29 Nov backup review:
        (1) SAME AS PREVIOUS TRADE button: copies score, F2, location, setup, trigger, the six WHAT I SAW fields,
            range, HTF gap and zone from the nearest earlier trade that has them. A burst of fills from one idea
@@ -152,7 +162,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.4.18</title>
+<title>EDGEIQ — Journal v5.5.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -326,7 +336,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.4.18</div>
+    <div class="chip" title="build version">v5.5.0</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -344,6 +354,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
   <button class="tab" id="tb-stats" onclick="go('stats')">BREAKDOWN</button>
   <button class="tab" id="tb-setups" onclick="go('setups')">SETUP STATS</button>
   <button class="tab" id="tb-rules" onclick="go('rules')">SIZE LADDER</button>
+  <button class="tab" id="tb-live" onclick="go('live')">LIVE</button>
   <button class="tab" id="tb-accts" onclick="go('accts')">ACCOUNTS</button>
   <button class="tab" id="tb-data" onclick="go('data')">DATA</button>
 </div>
@@ -1099,6 +1110,70 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
   </div>
 </div>
 
+<!-- ============ LIVE (v5.5.0) ============ -->
+<div class="pane" id="p-live">
+  <div class="card">
+    <div class="card-h"><div class="card-t">LIVE ACCOUNT · YOUR OWN MONEY</div><div class="card-n" id="lv-n">—</div></div>
+    <div class="grid g2" style="margin-bottom:6px">
+      <div><label class="lbl" for="lv-acct">ACCOUNT</label><select class="sel" id="lv-acct" onchange="setLiveAcct(this.value)"></select></div>
+      <div><label class="lbl">WHAT THE BALANCE IS</label><div class="inp" style="color:var(--gy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">opening deposit + cash ledger + net trades</div></div>
+    </div>
+    <div id="lv-none"></div>
+    <div id="lv-alerts"></div>
+    <div class="rails" id="lv-rails"></div>
+  </div>
+
+  <div class="card" id="lv-curve-card">
+    <div class="card-h"><div class="card-t">EQUITY CURVE</div><div class="card-n" id="lv-curve-n">—</div></div>
+    <div id="lv-curve"></div>
+    <div class="help">Green line = balance at each day's close. Red dashed = your hard floor. Yellow dotted = the high-water mark. Deposits and withdrawals move the line but not the drawdown: drawdown is measured on trading P&amp;L only.</div>
+  </div>
+
+  <div class="card" id="lv-month-card">
+    <div class="card-h"><div class="card-t">BY MONTH</div><div class="card-n">net = after commissions</div></div>
+    <div style="overflow-x:auto"><table class="sstab" id="lv-month"></table></div>
+  </div>
+
+  <div class="card" id="lv-stats-card">
+    <div class="card-h"><div class="card-t">HOW THE DAYS GO</div><div class="card-n">this account only · paper excluded</div></div>
+    <div id="lv-stats"></div>
+  </div>
+
+  <div class="card" id="lv-ledger-card">
+    <div class="card-h"><div class="card-t">CASH LEDGER</div><div class="card-n">money in and out that is not a trade</div></div>
+    <div class="grid g4" style="margin-bottom:7px">
+      <div><label class="lbl" for="lv-l-date">DATE</label><input class="inp" id="lv-l-date" type="date"/></div>
+      <div><label class="lbl" for="lv-l-type">TYPE</label><select class="sel" id="lv-l-type">
+        <option value="deposit">DEPOSIT</option>
+        <option value="withdrawal">WITHDRAWAL</option>
+        <option value="fee">COST — data, platform, other</option>
+        <option value="adjust">ADJUSTMENT (+ or −)</option>
+      </select></div>
+      <div><label class="lbl" for="lv-l-amt">AMOUNT $</label><input class="inp" id="lv-l-amt" type="number" step="0.01" min="0"/></div>
+      <div><label class="lbl" for="lv-l-note">NOTE</label><input class="inp" id="lv-l-note" placeholder="e.g. CME data, monthly"/></div>
+    </div>
+    <button class="btn acc" onclick="addLedger()">ADD TO LEDGER</button>
+    <div id="lv-ledger" style="margin-top:9px"></div>
+    <div class="help">Commissions are NOT entered here: they come off every trade at the account's per-side rate. Put the rate from a real NinjaTrader statement on the ACCOUNTS card, or every net number drifts. An ADJUSTMENT is for anything the statement shows that the journal cannot see — enter a loss as a negative number.</div>
+  </div>
+
+  <div class="card" id="lv-recon-card">
+    <div class="card-h"><div class="card-t">RECONCILE AGAINST THE STATEMENT</div><div class="card-n">the broker is the authority</div></div>
+    <div class="grid g3" style="margin-bottom:7px">
+      <div><label class="lbl" for="lv-s-date">STATEMENT DATE</label><input class="inp" id="lv-s-date" type="date"/></div>
+      <div><label class="lbl" for="lv-s-bal">CASH BALANCE ON IT $</label><input class="inp" id="lv-s-bal" type="number" step="0.01"/></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn acc" style="width:100%" onclick="addStmt()">CHECK IT</button></div>
+    </div>
+    <div id="lv-recon"></div>
+    <div class="help">Type the end-of-day cash balance from NinjaTrader's account statement. The journal compares it with what it thinks the balance was that day. A gap means a trade, a fee or a ledger entry is missing — find it before trusting any number on this page.</div>
+  </div>
+
+  <div class="card" id="lv-set-card">
+    <div class="card-h"><div class="card-t">YOUR RULES FOR THIS ACCOUNT</div><div class="card-n">no firm sets these — you do</div></div>
+    <div id="lv-set"></div>
+  </div>
+</div>
+
 <!-- ============ DATA ============ -->
 <div class="pane" id="p-data">
 
@@ -1265,6 +1340,11 @@ const PRODUCTS={
   'Topstep|Challenge|$3K Slasher'        :{buffer:500, dll:0,minis:2,micros:20,scale:null,consist:[0,''],target:3000,static:true,note:'Labs drop #009. Fixed $3,000 payout, once.'},
   'Topstep|Challenge|$6K'                :{buffer:2000,dll:0,minis:1,micros:10,scale:null,consist:[0,''],target:6000,static:true,note:'Labs drop #005. Fixed $6,000 payout, once.'},
 
+  /* [v5.5.0] Marc's own money at NinjaTrader, 9 Dec 2026. Not a prop product: no buffer, no
+     firm daily limit, no contract cap, no consistency. resolveAcct() builds the buffer from the
+     hard floor Marc sets on the LIVE tab and the computed balance. */
+  'NinjaTrader|Personal futures account|Own capital':{buffer:0,dll:0,minis:0,micros:0,scale:null,consist:[0,''],target:0,personal:true,note:'Your own money. No firm rules: the hard floor, the session stop and the max contracts are yours — set them on the LIVE tab. Enter the opening deposit as CURRENT BALANCE.'},
+
   'Topstep|Trading Combine|50K' :{buffer:2000,dll:1000,dllOpt:true,minis:5, micros:50, scale:null,consist:[55,'target'],target:3000},
   'Topstep|Trading Combine|100K':{buffer:3000,dll:2000,dllOpt:true,minis:10,micros:100,scale:null,consist:[55,'target'],target:6000},
   'Topstep|Trading Combine|150K':{buffer:4500,dll:3000,dllOpt:true,minis:15,micros:150,scale:null,consist:[55,'target'],target:9000},
@@ -1347,7 +1427,13 @@ function resolveAcct(id){
      dollar of extra room: the 25K at $26,100 has $2,100 above a $24,000 floor,
      not $1,000. Read it off the balance you enter on the account card. */
   const sFloor = (+A.startBal||0) - base;
-  const buffer = P.xfa ? Math.max(base,+A.balance||0)
+  /* [v5.5.0] Personal account: the balance is computed from the ledger and the trades, and the
+     buffer is whatever sits above the floor Marc chose. No floor set = the whole balance. */
+  const PERS   = !!P.personal;
+  const pBal   = PERS ? liveBalance(id) : 0;
+  const pFloor = PERS ? (+A.floor||0) : 0;
+  const buffer = PERS ? Math.max(1, pBal - pFloor)
+               : P.xfa ? Math.max(base,+A.balance||0)
                : P.static ? Math.max(base,(+A.balance||0)-sFloor)
                : base;
   const stop   = (A.selfStop!=null&&A.selfStop!=='') ? +A.selfStop
@@ -1365,12 +1451,12 @@ function resolveAcct(id){
        it? A rule the broker will act on is a different instrument from a rule
        written in a journal, and the journal should not blur the two. */
     PDLL:!!A.pdll,
-    BALANCE:+A.balance||0, START_BAL:+A.startBal||0,
+    BALANCE:PERS?pBal:(+A.balance||0), START_BAL:+A.startBal||0, PERSONAL:PERS,
     /* Paid in versus taken out. The ratio of these two is the only scoreboard
        that settles whether an account is a business or a subscription, and
        nothing else in this app was tracking either number. */
     COST:+A.cost||0, WITHDRAWN:+A.withdrawn||0,
-    PROFIT:(+A.balance||0)-(+A.startBal||0),
+    PROFIT:(PERS?pBal:(+A.balance||0))-(+A.startBal||0),
     DRAWDOWN_BUFFER:buffer,
     FIRM_DLL:(A.firmDLL!=null&&A.firmDLL!=='')?+A.firmDLL:(P.dllOpt?0:(+P.dll||0)),
     DLL_OPTIONAL:!!P.dllOpt,
@@ -1403,7 +1489,7 @@ function resolveAcct(id){
        contracts. Blank keeps the v5.4.1 ladder, so no older account changes. */
     RISK_PER_TRADE:(A.riskPerTrade!=null&&A.riskPerTrade!==''&&+A.riskPerTrade>0)?+A.riskPerTrade:0,
     RISK_MODE:(A.riskPerTrade!=null&&A.riskPerTrade!==''&&+A.riskPerTrade>0),
-    STATIC:!!P.static, FLOOR:P.static?sFloor:null,
+    STATIC:!!P.static||PERS, FLOOR:PERS?pFloor:(P.static?sFloor:null),
     /* [v5.4.2] Account-level minimum score. Blank = the system's 4/6. Set to 3
        on the 25K by Marc, 22 Oct 2026 06:26 ET. It lowers ONLY the base floor:
        cards whose minimum is 4 accept 3; cards that demand 5 or 6 keep it. */
@@ -3018,7 +3104,7 @@ function paintButtons(){
 
 /* ---------- RENDER ---------- */
 function go(p){
-  ['session','log','stats','setups','rules','accts','data'].forEach(x=>{
+  ['session','log','stats','setups','rules','live','accts','data'].forEach(x=>{
     document.getElementById('p-'+x).classList.toggle('on',x===p);
     document.getElementById('tb-'+x).classList.toggle('on',x===p);
   });
@@ -3333,6 +3419,7 @@ function render(){
             db.disabled=!!d.done; } }
 
   renderAccounts();
+  renderLive();   // [v5.5.0]
   renderLog(); renderScope(); renderStats(); renderSetups(); paintVsState(); paintStopRef();
   document.getElementById('bk-when').textContent=DB.lastBackup?('last backup '+DB.lastBackup):'never backed up';
   const cb=document.getElementById('c-backup');
@@ -4236,8 +4323,8 @@ function addAccount(){
   const id=no||(firm.slice(0,3).toUpperCase()+'-'+size+'-'+String(Date.now()).slice(-5));
   if(DB.accounts[id]){ alert('An account with that number is already in the registry.'); return; }
   const sz=String(size), num=parseFloat(sz.replace(/[^0-9.]/g,''))||0;
-  const startBal=P.xfa?0:(/K/i.test(sz)?num*1000:num);
   const balIn=document.getElementById('a-bal').value;
+  const startBal=P.personal?(balIn!==''?+balIn:0):(P.xfa?0:(/K/i.test(sz)?num*1000:num));   // [v5.5.0] own money: opening deposit
   const dllSel=document.getElementById('a-dll').value;
   const stopIn=document.getElementById('a-stop').value;
   DB.accounts[id]={
@@ -4249,8 +4336,10 @@ function addAccount(){
     riskPerTrade:TPL().riskPerTrade||null,
     minScore:TPL().minScore||null,
     firmDLL:(dllSel===''?null:(dllSel==='0'?0:(+P.dll||0))),
-    verified:false
+    verified:!!P.personal,   // [v5.5.0] no firm rules to verify on your own money
+    ledger:[], stmts:[]
   };
+  if(P.personal&&!DB.liveAcct) DB.liveAcct=id;
   ['a-label','a-no','a-bal','a-cost','a-stop'].forEach(x=>document.getElementById(x).value='');
   document.getElementById('a-dll').value='';
   save();
@@ -4333,7 +4422,7 @@ function renderAccounts(){
   paintTemplate();
   /* [v5.4.1] Live accounts first, ended accounts after — still shown, because
      what they cost belongs on the LIFETIME line. */
-  const ids=liveIds().concat(acctIds().filter(id=>!isLive(id)));
+  let ids=liveIds().concat(acctIds().filter(id=>!isLive(id)));
   const unv=liveIds().filter(id=>!DB.accounts[id].verified).length;
   const dead=ids.length-liveIds().length;
   document.getElementById('acct-n').textContent=
@@ -4385,8 +4474,10 @@ function renderAccounts(){
         +(A.VERIFIED?'':' <span style="color:var(--o1)">· UNVERIFIED</span>')
         +(id===DB.currentAcct?' <span style="color:var(--acc)">· CURRENT</span>':'')+'</div>'
       +'<div class="card-n">'+A.FIRM+' · '+A.PRODUCT+' · '+A.SIZE+'</div></div>'
-      +row(/Static/.test(A.PRODUCT)?'max loss — STATIC, does not trail':'trailing drawdown', money(A.DRAWDOWN_BUFFER)+(A.XFA?' (tracks balance)':''))
-      +(A.STATIC?row('static floor', money(A.FLOOR)+' · room above it '+money(A.DRAWDOWN_BUFFER)+' at this balance'):'')
+      +(A.PERSONAL
+        ? row('own capital — hard floor', (A.FLOOR?money(A.FLOOR):'<span style="color:var(--o1)">not set — LIVE tab</span>')+' · room above it '+money(A.DRAWDOWN_BUFFER))
+        : row(/Static/.test(A.PRODUCT)?'max loss — STATIC, does not trail':'trailing drawdown', money(A.DRAWDOWN_BUFFER)+(A.XFA?' (tracks balance)':''))
+          +(A.STATIC?row('static floor', money(A.FLOOR)+' · room above it '+money(A.DRAWDOWN_BUFFER)+' at this balance'):''))
       +(A.RISK_MODE?row('sizing', 'RISK MODE · '+money(A.RISK_PER_TRADE)+' a trade × card × score, divided by the stop'):'')
       +row('your session stop', money(A.DAILY_LOSS_LIMIT)+(A.RISK_MODE?'':' · '+RULES.SESSION_STOP_PCT+'% of buffer')
            +(A.PDLL?' · ENFORCED AT THE PLATFORM':' · advisory only'))
@@ -4401,6 +4492,9 @@ function renderAccounts(){
                +((A.WITHDRAWN-A.COST)>=0?'+':'')+money(A.WITHDRAWN-A.COST))
             : '—')
       +(A.PNOTE?'<div class="help" style="color:var(--o1)">'+A.PNOTE+'</div>':'')
+      +(A.PERSONAL
+        ? '<div class="help" style="color:var(--acc)">Balance is computed — opening deposit '+money(A.START_BAL)+' + cash ledger + net trades. Deposits, withdrawals and costs go on the LIVE tab.</div><div style="display:none">'
+        : '<div>')
       +'<div class="grid g3" style="margin-top:8px">'
       +'<div><label class="lbl">BALANCE</label><input class="inp" type="number" step="0.01" value="'
         +(A.BALANCE||'')+'" onchange="setAcctNum(\''+id+'\',\'balance\',this.value)"/></div>'
@@ -4408,7 +4502,7 @@ function renderAccounts(){
         +(A.COST||'')+'" onchange="setAcctNum(\''+id+'\',\'cost\',this.value)"/></div>'
       +'<div><label class="lbl">WITHDRAWN — CASH RECEIVED</label><input class="inp" type="number" step="0.01" value="'
         +(A.WITHDRAWN||'')+'" onchange="setAcctNum(\''+id+'\',\'withdrawn\',this.value)"/></div>'
-      +'</div>'
+      +'</div></div>'
       /* [v5.0.1] Commission per SIDE, per account. Commissions and exchange fees
          both count — what matters is the all-in cost of one contract one way.
          Blank falls back to the firm default; set it from a real statement the
@@ -4442,6 +4536,7 @@ function renderAccounts(){
       +'</div></div>';
   }).join('')
   +(function(){
+    ids=ids.filter(id=>!isPersonal(id));   // [v5.5.0] own money is not a prop-firm fee
     const paid=ids.reduce((s,id)=>s+(+DB.accounts[id].cost||0),0);
     const out =ids.reduce((s,id)=>s+(+DB.accounts[id].withdrawn||0),0);
     if(!paid&&!out) return '';
@@ -4454,6 +4549,270 @@ function renderAccounts(){
       +'</div>';
   })();
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   [v5.5.0] LIVE ACCOUNT — Marc's own money at NinjaTrader.
+
+   A prop account's balance is a number on someone else's dashboard; this one is
+   cash. So the balance here is COMPUTED, never typed: the opening deposit, plus
+   the cash ledger (deposits, withdrawals, costs, adjustments), plus the net of
+   every non-paper trade logged on the account. The statement check is what keeps
+   that honest — a computed balance nobody reconciles is a second opinion, not a
+   fact.
+
+   Drawdown is measured on TRADING P&L only. A withdrawal lowers the balance but is
+   not a loss, and a deposit raises it but is not a recovery; mixing them in would
+   let a top-up hide a losing month.
+   ═══════════════════════════════════════════════════════════════════════════ */
+function isPersonal(id){ const a=(DB.accounts||{})[id]; if(!a) return false;
+  const P=PRODUCTS[a.firm+'|'+a.product+'|'+a.size]; return !!(P&&P.personal); }
+function personalIds(){ return acctIds().filter(isPersonal); }
+function ledgerAmt(e){
+  const a=Math.abs(+e.amt||0);
+  return e.type==='deposit'?a:(e.type==='withdrawal'||e.type==='fee')?-a:(+e.amt||0);
+}
+/* Net trading P&L by date for one account: {date: {gross, fees, net, n, trades:[]}} */
+function liveDays(id){
+  const out={};
+  Object.keys(DB.days||{}).sort().forEach(k=>{
+    const d=DB.days[k];
+    (d.trades||[]).forEach(t=>{
+      if(t.paper) return;
+      if(acctIdOf(t,d)!==id) return;
+      const o=out[k]||(out[k]={gross:0,fees:0,net:0,n:0,trades:[]});
+      o.gross+=(+t.pnl||0); o.fees+=feeFor(t); o.net+=netOf(t); o.n++; o.trades.push(t);
+    });
+  });
+  return out;
+}
+function liveBalance(id,upTo){
+  const a=(DB.accounts||{})[id]; if(!a) return 0;
+  let b=+a.startBal||0;
+  (a.ledger||[]).forEach(e=>{ if(!upTo||e.date<=upTo) b+=ledgerAmt(e); });
+  Object.keys(DB.days||{}).forEach(k=>{
+    if(upTo&&k>upTo) return;
+    const d=DB.days[k];
+    (d.trades||[]).forEach(t=>{ if(!t.paper&&acctIdOf(t,d)===id) b+=netOf(t); });
+  });
+  return b;
+}
+/* One point per date that moved the account: trades or ledger. */
+function liveSeries(id){
+  const a=DB.accounts[id]; if(!a) return [];
+  const days=liveDays(id);
+  const flows={};
+  (a.ledger||[]).forEach(e=>{ if(e.date) flows[e.date]=(flows[e.date]||0)+ledgerAmt(e); });
+  const keys=Array.from(new Set(Object.keys(days).concat(Object.keys(flows)))).sort();
+  const start=a.bought||(keys[0]||etDate());
+  const pts=[{date:start,bal:+a.startBal||0,cum:0,net:0,flow:0,start:true}];
+  let bal=+a.startBal||0, cum=0;
+  keys.forEach(k=>{
+    const net=days[k]?days[k].net:0, fl=flows[k]||0;
+    bal+=net+fl; cum+=net;
+    pts.push({date:k,bal:bal,cum:cum,net:net,flow:fl,n:days[k]?days[k].n:0});
+  });
+  return pts;
+}
+function liveDD(pts){
+  let peak=0, peakBal=pts.length?pts[0].bal:0, maxDD=0, maxDDpct=0, cur=0, curPct=0, peakDate=pts.length?pts[0].date:'';
+  pts.forEach(p=>{
+    if(p.cum>=peak){ peak=p.cum; peakBal=p.bal; peakDate=p.date; }
+    const dd=peak-p.cum, pct=peakBal>0?dd/peakBal*100:0;
+    if(dd>maxDD){ maxDD=dd; maxDDpct=pct; }
+    cur=dd; curPct=pct;
+  });
+  return {cur:cur,curPct:curPct,max:maxDD,maxPct:maxDDpct,peakDate:peakDate,
+          hwm:pts.reduce((m,p)=>Math.max(m,p.bal),-Infinity)};
+}
+function lvSel(){
+  const ids=personalIds();
+  if(DB.liveAcct&&ids.indexOf(DB.liveAcct)>=0) return DB.liveAcct;
+  return ids[0]||null;
+}
+function setLiveAcct(v){ DB.liveAcct=v; save(); }
+
+function liveCurveSVG(pts,floor){
+  if(pts.length<2) return '<div class="help">The curve draws once the account has a day of trades or a ledger entry after the opening deposit.</div>';
+  const W=760,H=240,L=64,R=16,T=14,B=30;
+  const vals=pts.map(p=>p.bal).concat(floor?[floor]:[]);
+  let lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
+  if(hi-lo<1){ hi+=50; lo-=50; }
+  const pad=(hi-lo)*0.08; lo-=pad; hi+=pad;
+  const X=i=>L+(W-L-R)*(pts.length===1?0:i/(pts.length-1));
+  const Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  const path=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.bal).toFixed(1)).join(' ');
+  let hwm=-Infinity; const hpath=pts.map((p,i)=>{ hwm=Math.max(hwm,p.bal); return (i?'L':'M')+X(i).toFixed(1)+' '+Y(hwm).toFixed(1); }).join(' ');
+  const ticks=[0,1,2,3,4].map(j=>lo+(hi-lo)*j/4);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Account balance by day">';
+  ticks.forEach(v=>{ s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="#1C2B3A" stroke-width="1"/>'
+    +'<text x="'+(L-6)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#8A9BB0" font-family="monospace">'+Math.round(v).toLocaleString()+'</text>'; });
+  if(floor) s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(floor).toFixed(1)+'" y2="'+Y(floor).toFixed(1)+'" stroke="#FF2D55" stroke-width="1.5" stroke-dasharray="6 4"/>'
+    +'<text x="'+(W-R)+'" y="'+(Y(floor)-5).toFixed(1)+'" text-anchor="end" font-size="11" fill="#FF2D55" font-family="monospace">FLOOR '+Math.round(floor).toLocaleString()+'</text>';
+  s+='<path d="'+hpath+'" fill="none" stroke="#FFD60A" stroke-width="1" stroke-dasharray="2 3"/>';
+  s+='<path d="'+path+'" fill="none" stroke="#00FF85" stroke-width="2"/>';
+  pts.forEach((p,i)=>{
+    if(p.flow) s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.bal).toFixed(1)+'" r="4" fill="'+(p.flow>0?'#00E5FF':'#FF8C00')+'"/>';
+  });
+  const lab=[0,Math.floor((pts.length-1)/2),pts.length-1].filter((v,i,a)=>a.indexOf(v)===i);
+  lab.forEach(i=>{ s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':(i===pts.length-1?'end':'middle'))+'" font-size="11" fill="#8A9BB0" font-family="monospace">'+pts[i].date.slice(5)+'</text>'; });
+  s+='</svg>';
+  return s+'<div class="help" style="margin-top:4px"><span style="color:#00E5FF">●</span> deposit &nbsp; <span style="color:#FF8C00">●</span> withdrawal or cost</div>';
+}
+
+function renderLive(){
+  const sel=document.getElementById('lv-acct'); if(!sel) return;
+  const ids=personalIds(), id=lvSel();
+  sel.innerHTML=ids.length?ids.map(x=>'<option value="'+esc(x)+'"'+(x===id?' selected':'')+'>'+esc(acctLabel(x))+statusTag(DB.accounts[x])+'</option>').join('')
+                          :'<option value="">no personal account yet</option>';
+  const show=!!id;
+  ['lv-curve-card','lv-month-card','lv-stats-card','lv-ledger-card','lv-recon-card','lv-set-card'].forEach(x=>{
+    const e=document.getElementById(x); if(e) e.style.display=show?'':'none'; });
+  document.getElementById('lv-none').innerHTML=show?'':
+    '<div class="pf warn">No personal account in the registry yet.<br>ACCOUNTS → ADD AN ACCOUNT → firm <b>NinjaTrader</b> · product <b>Personal futures account</b> · size <b>Own capital</b>. '
+    +'Put the opening deposit in CURRENT BALANCE and the date you funded it in PURCHASED. Then import NinjaTrader fills onto it from the DATA tab.</div>';
+  if(!show){ document.getElementById('lv-rails').innerHTML=''; document.getElementById('lv-alerts').innerHTML=''; document.getElementById('lv-n').textContent='—'; return; }
+
+  const a=DB.accounts[id], A=resolveAcct(id);
+  const pts=liveSeries(id), days=liveDays(id), dd=liveDD(pts);
+  const bal=liveBalance(id), floor=+a.floor||0;
+  const led=a.ledger||[];
+  const dep=(+a.startBal||0)+led.filter(e=>e.type==='deposit').reduce((s,e)=>s+Math.abs(+e.amt||0),0);
+  const wd=led.filter(e=>e.type==='withdrawal').reduce((s,e)=>s+Math.abs(+e.amt||0),0);
+  const costs=led.filter(e=>e.type==='fee').reduce((s,e)=>s+Math.abs(+e.amt||0),0);
+  const adj=led.filter(e=>e.type==='adjust').reduce((s,e)=>s+(+e.amt||0),0);
+  const dk=Object.keys(days);
+  const gross=dk.reduce((s,k)=>s+days[k].gross,0), comm=dk.reduce((s,k)=>s+days[k].fees,0), net=gross-comm;
+  const today=etDate(), tNet=days[today]?days[today].net:0, stop=A.DAILY_LOSS_LIMIT;
+  const room=bal-floor;
+  const ret=dep>0?(net-costs+adj)/dep*100:0;
+  document.getElementById('lv-n').textContent=(a.status&&a.status!=='active'?a.status.toUpperCase()+' · ':'')+(a.bought?'funded '+a.bought+' · ':'')+dk.length+' trading day'+(dk.length===1?'':'s');
+
+  const rail=(l,v,sub,col)=>'<div class="rail"><div class="rail-l">'+l+'</div><div class="rail-v"'+(col?' style="color:'+col+'"':'')+'>'+v+'</div>'+(sub?'<div class="tickecho">'+sub+'</div>':'')+'</div>';
+  const sg=v=>(v>0?'+':'')+money(v);
+  document.getElementById('lv-rails').innerHTML=
+     rail('BALANCE',money(bal),'opening '+money(+a.startBal||0))
+    +rail('TODAY',sg(tNet),'session stop '+money(stop)+' · '+(tNet<=-stop?'<b style="color:var(--r1)">HIT</b>':money(stop+Math.min(0,tNet))+' left'),tNet<0?'var(--r1)':(tNet>0?'var(--g1)':''))
+    +rail('ROOM TO FLOOR',floor?money(room):'—',floor?('floor '+money(floor)+' · '+(stop>0?(room/stop).toFixed(1)+' max-loss days':'')):'set a floor below',floor&&stop&&room<stop*3?'var(--r1)':'')
+    +rail('DRAWDOWN',dd.cur?'-'+money(dd.cur):'$0',dd.cur?(dd.curPct.toFixed(1)+'% off the high · worst ever -'+money(dd.max)):'at the high-water mark · worst ever -'+money(dd.max),dd.cur?'var(--o1)':'var(--g1)')
+    +rail('NET TRADING P&amp;L',sg(net),'gross '+sg(gross)+' − commissions '+money(comm),net<0?'var(--r1)':'var(--g1)')
+    +rail('RETURN ON MONEY IN',(ret>=0?'+':'')+ret.toFixed(1)+'%','in '+money(dep)+' · out '+money(wd)+' · costs '+money(costs),ret<0?'var(--r1)':'');
+
+  /* Alerts: only the ones that change what happens tomorrow. */
+  const al=[];
+  if(!floor) al.push(['warn','NO HARD FLOOR SET. On your own money nothing stops the account at any level — set the balance at which you stop trading it, below.']);
+  else if(room<=0) al.push(['bad','AT OR BELOW THE HARD FLOOR ('+money(floor)+'). By your own rule this account is done until you decide otherwise in writing.']);
+  else if(stop>0&&room<stop*3) al.push(['bad','LESS THAN THREE MAX-LOSS DAYS ABOVE THE FLOOR — '+money(room)+' of room against a '+money(stop)+' session stop.']);
+  const ddCap=+a.ddCapPct||0;
+  if(ddCap&&dd.curPct>=ddCap) al.push(['bad','DRAWDOWN '+dd.curPct.toFixed(1)+'% FROM THE HIGH — past your '+ddCap+'% line. Your rule: '+(a.ddCapAction||'cut to base size and review before the next session')+'.']);
+  if(tNet<=-stop&&stop>0) al.push(['bad','TODAY\'S SESSION STOP IS HIT ('+sg(tNet)+'). Done for the day.']);
+  if(!A.PDLL) al.push(['warn','The session stop is advisory on this account. NinjaTrader can enforce a daily loss limit on the account itself — set it there, then mark it on the ACCOUNTS card.']);
+  const st=(a.stmts||[]).slice().sort((x,y)=>x.date<y.date?1:-1)[0];
+  if(!st) al.push(['warn','Never reconciled against a NinjaTrader statement. Until it is, every number on this page is the journal\'s opinion.']);
+  else { const gap=st.bal-liveBalance(id,st.date); if(Math.abs(gap)>=1) al.push(['warn','Last statement ('+st.date+') is '+sg(gap)+' off the journal. Something is missing — a trade, a fee or a ledger entry.']); }
+  document.getElementById('lv-alerts').innerHTML=al.map(x=>'<div class="pf '+(x[0]==='bad'?'veto':'warn')+'" style="margin-bottom:6px">'+x[1]+'</div>').join('');
+
+  document.getElementById('lv-curve-n').textContent='high-water '+money(isFinite(dd.hwm)?dd.hwm:bal)+' · '+pts.length+' points';
+  document.getElementById('lv-curve').innerHTML=liveCurveSVG(pts,floor);
+
+  /* Months */
+  const M={};
+  dk.forEach(k=>{ const m=k.slice(0,7), o=M[m]||(M[m]={days:0,green:0,gross:0,comm:0,net:0,best:-Infinity,worst:Infinity,trades:0});
+    const x=days[k]; o.days++; if(x.net>0) o.green++; o.gross+=x.gross; o.comm+=x.fees; o.net+=x.net; o.trades+=x.n;
+    o.best=Math.max(o.best,x.net); o.worst=Math.min(o.worst,x.net); });
+  led.forEach(e=>{ if(!e.date) return; const m=e.date.slice(0,7); const o=M[m]||(M[m]={days:0,green:0,gross:0,comm:0,net:0,best:-Infinity,worst:Infinity,trades:0});
+    o.flow=(o.flow||0)+ledgerAmt(e); });
+  const mk=Object.keys(M).sort();
+  const cls=v=>v>0?'style="color:var(--g1)"':(v<0?'style="color:var(--r1)"':'');
+  document.getElementById('lv-month').innerHTML=mk.length
+    ?'<tr><th>MONTH</th><th>DAYS</th><th>GREEN</th><th>TRADES</th><th>GROSS</th><th>COMM.</th><th>NET</th><th>BEST DAY</th><th>WORST DAY</th><th>CASH IN/OUT</th><th>END BAL.</th></tr>'
+      +mk.map(m=>{ const o=M[m]; const end=liveBalance(id,m+'-31');
+        return '<tr><td>'+m+'</td><td>'+o.days+'</td><td>'+(o.days?Math.round(o.green/o.days*100)+'%':'—')+'</td><td>'+o.trades+'</td><td '+cls(o.gross)+'>'+sg(o.gross)+'</td><td>'+money(o.comm)+'</td><td '+cls(o.net)+'><b>'+sg(o.net)+'</b></td><td>'+(o.days?sg(o.best):'—')+'</td><td>'+(o.days?sg(o.worst):'—')+'</td><td>'+(o.flow?sg(o.flow):'—')+'</td><td>'+money(end)+'</td></tr>'; }).join('')
+    :'<tr><td class="dim">No trades or ledger entries yet.</td></tr>';
+
+  /* Day stats */
+  const nets=dk.map(k=>days[k].net), g=nets.filter(v=>v>0), r=nets.filter(v=>v<0);
+  const allT=[].concat.apply([],dk.map(k=>days[k].trades));
+  const tw=allT.map(netOf).filter(v=>v>0).reduce((s,v)=>s+v,0), tl=-allT.map(netOf).filter(v=>v<0).reduce((s,v)=>s+v,0);
+  let run=0,worstRun=0; dk.forEach(k=>{ if(days[k].net<0){ run++; worstRun=Math.max(worstRun,run);} else run=0; });
+  const overStop=stop>0?nets.filter(v=>v<=-stop).length:0;
+  const riskPcts=allT.filter(t=>+t.risk>0).map(t=>{ const d0=Object.keys(DB.days).find(k=>(DB.days[k].trades||[]).indexOf(t)>=0); const b=liveBalance(id,d0?prevDay(d0):null); return b>0?(+t.risk/b*100):null; }).filter(v=>v!=null);
+  const avg=a2=>a2.length?a2.reduce((s,v)=>s+v,0)/a2.length:0;
+  const srow=(k,v)=>'<div class="bdrow thin"><span>'+k+'</span><span></span><span class="bdval">'+v+'</span></div>';
+  document.getElementById('lv-stats').innerHTML=dk.length?(
+     srow('trading days · green',dk.length+' · '+g.length+' green ('+Math.round(g.length/dk.length*100)+'%)')
+    +srow('average green day · average red day',(g.length?'+'+money(avg(g)):'—')+' · '+(r.length?money(avg(r)):'—'))
+    +srow('best day · worst day',sg(Math.max.apply(null,nets))+' · '+sg(Math.min.apply(null,nets)))
+    +srow('profit factor (trade net)',tl>0?(tw/tl).toFixed(2):(tw>0?'no losing trades yet':'—'))
+    +srow('trades · per day',allT.length+' · '+(allT.length/dk.length).toFixed(1))
+    +srow('longest run of red days',worstRun)
+    +srow('days at or past the session stop',overStop+(overStop?' <span style="color:var(--r1)">— every one is a rule break</span>':''))
+    +srow('average risk per trade',riskPcts.length?(avg(riskPcts).toFixed(2)+'% of the balance · max '+Math.max.apply(null,riskPcts).toFixed(2)+'%'):'no stops logged — risk unknown')
+    +srow('commissions as a share of gross',gross>0?(comm/gross*100).toFixed(1)+'%':'—')
+  ):'<div class="help">No live trades on this account yet. Import NinjaTrader fills onto it from the DATA tab.</div>';
+
+  /* Ledger list */
+  const LBL={deposit:'DEPOSIT',withdrawal:'WITHDRAWAL',fee:'COST',adjust:'ADJUSTMENT'};
+  document.getElementById('lv-ledger').innerHTML=(+a.startBal?srow((a.bought||'start')+' · OPENING DEPOSIT','+'+money(+a.startBal)):'')
+    +led.map((e,i)=>({e:e,i:i})).sort((x,y)=>x.e.date<y.e.date?-1:1).map(o=>
+      '<div class="bdrow thin"><span>'+esc(o.e.date)+' · '+LBL[o.e.type]+(o.e.note?' · '+esc(o.e.note):'')+'</span><span></span><span class="bdval">'
+      +sg(ledgerAmt(o.e))+' <button class="btn dgr tiny" style="padding:2px 7px;margin-left:6px;width:auto;display:inline-block" onclick="delLedger('+o.i+')">×</button></span></div>').join('');
+  const ld=document.getElementById('lv-l-date'); if(ld&&!ld.value) ld.value=today;
+
+  /* Reconcile */
+  const sts=(a.stmts||[]).map((s,i)=>({s:s,i:i})).sort((x,y)=>x.s.date<y.s.date?1:-1);
+  document.getElementById('lv-recon').innerHTML=sts.length?sts.map(o=>{
+      const j=liveBalance(id,o.s.date), gap=o.s.bal-j;
+      return '<div class="bdrow thin"><span>'+esc(o.s.date)+' · statement '+money(o.s.bal)+' · journal '+money(j)+'</span><span></span><span class="bdval" style="color:'+(Math.abs(gap)<1?'var(--g1)':'var(--o1)')+'">'
+        +(Math.abs(gap)<1?'MATCHES':sg(gap))+' <button class="btn dgr tiny" style="padding:2px 7px;margin-left:6px;width:auto;display:inline-block" onclick="delStmt('+o.i+')">×</button></span></div>'; }).join('')
+    :'<div class="help" style="margin-top:0">No statement checked yet.</div>';
+  const sd=document.getElementById('lv-s-date'); if(sd&&!sd.value) sd.value=today;
+
+  /* Settings */
+  const yr=today.slice(0,4);
+  const ytd=dk.filter(k=>k.slice(0,4)===yr).reduce((s,k)=>s+days[k].net,0)
+           -led.filter(e=>e.type==='fee'&&String(e.date).slice(0,4)===yr).reduce((s,e)=>s+Math.abs(+e.amt||0),0);
+  const tax=+a.taxPct||0, marg=+a.marginMNQ||0;
+  const inp=(lbl,f,v,ph,step)=>'<div><label class="lbl">'+lbl+'</label><input class="inp" type="number" step="'+(step||'1')+'" value="'+(v==null||v===''?'':v)+'" placeholder="'+(ph||'')+'" onchange="setLiveField(\''+f+'\',this.value)"/></div>';
+  document.getElementById('lv-set').innerHTML=
+     '<div class="grid g3" style="margin-bottom:7px">'
+    +inp('HARD FLOOR $ — stop trading it here','floor',a.floor,'e.g. '+Math.round((+a.startBal||0)*0.8))
+    +inp('DRAWDOWN LINE % FROM THE HIGH','ddCapPct',a.ddCapPct,'e.g. 10','0.5')
+    +'<div><label class="lbl">WHAT YOU DO AT THAT LINE</label><input class="inp" value="'+esc(a.ddCapAction||'')+'" placeholder="cut to base size and review" onchange="setLiveText(\'ddCapAction\',this.value)"/></div>'
+    +'</div><div class="grid g3" style="margin-bottom:7px">'
+    +inp('DAY-TRADE MARGIN PER MNQ $','marginMNQ',a.marginMNQ,'from NinjaTrader','0.01')
+    +inp('TAX SET-ASIDE %','taxPct',a.taxPct,'your accountant’s number','0.5')
+    +'<div><label class="lbl">SESSION STOP · MAX CONTRACTS</label><div class="inp" style="color:var(--gy)">'+money(stop)+' · '+A.MAX_CONTRACTS+' micros — ACCOUNTS card</div></div>'
+    +'</div>'
+    +srow('margin: micros the balance can carry',marg>0?(Math.floor(bal/marg)+' MNQ at '+money(marg)+' each — a broker limit, not a size. Your ladder and stop still decide.'):'set the day-trade margin to see it')
+    +srow('net trading P&L this year, after costs',sg(ytd))
+    +srow('set aside for tax',tax?(ytd>0?money(ytd*tax/100)+' at '+tax+'%':'nothing — no net profit this year'):'set a % to see it')
+    +'<div class="help">The tax line is arithmetic on your own percentage, not tax advice. Futures can be taxed differently from stocks — get the rate from your accountant.</div>';
+}
+function prevDay(k){ const d=new Date(k+'T12:00:00'); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); }
+function addLedger(){
+  const id=lvSel(); if(!id) return;
+  const date=document.getElementById('lv-l-date').value, type=document.getElementById('lv-l-type').value;
+  const amt=+document.getElementById('lv-l-amt').value, note=document.getElementById('lv-l-note').value.trim();
+  if(!date||!amt){ alert('A ledger entry needs a date and an amount.'); return; }
+  if(type!=='adjust'&&amt<0){ alert('Enter the amount as a positive number — the type sets the sign. Only an ADJUSTMENT takes a minus.'); return; }
+  const a=DB.accounts[id]; a.ledger=a.ledger||[]; a.ledger.push({date:date,type:type,amt:amt,note:note});
+  document.getElementById('lv-l-amt').value=''; document.getElementById('lv-l-note').value='';
+  syncCFG(); recomputeAll(); save();
+}
+function delLedger(i){ const id=lvSel(); if(!id) return; const a=DB.accounts[id];
+  if(!a.ledger||!a.ledger[i]) return; if(!confirm('Remove this ledger entry?')) return;
+  a.ledger.splice(i,1); syncCFG(); recomputeAll(); save(); }
+function addStmt(){
+  const id=lvSel(); if(!id) return;
+  const date=document.getElementById('lv-s-date').value, v=document.getElementById('lv-s-bal').value;
+  if(!date||v===''){ alert('A statement check needs a date and the balance on it.'); return; }
+  const a=DB.accounts[id]; a.stmts=(a.stmts||[]).filter(s=>s.date!==date); a.stmts.push({date:date,bal:+v});
+  document.getElementById('lv-s-bal').value=''; save();
+}
+function delStmt(i){ const id=lvSel(); if(!id) return; const a=DB.accounts[id];
+  if(a.stmts&&a.stmts[i]){ a.stmts.splice(i,1); save(); } }
+function setLiveField(f,v){ const id=lvSel(); if(!id) return; DB.accounts[id][f]=(String(v).trim()===''?null:+v); syncCFG(); recomputeAll(); save(); }
+function setLiveText(f,v){ const id=lvSel(); if(!id) return; DB.accounts[id][f]=String(v||'').trim(); save(); }
 
 /* ---------- ACTIONS ---------- */
 function tog(i){ const d=day(); d.esg[i]=!d.esg[i]; recompute(d); save(); }
@@ -4921,10 +5280,17 @@ function pick(row,map,names){
 }
 /* "09/25/2026 10:20:53" -> {date:'2026-09-25', mins:620, sec:37253} */
 function parseFillStamp(s){
-  const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const str=String(s||'').trim();
+  /* [v5.5.0] NinjaTrader writes 12-hour stamps ("12/8/2026 9:47:07 AM") and some exports
+     write ISO dates ("2026-12-08 09:47:07"). Both are read; 24-hour MM/DD/YYYY is unchanged. */
+  const iso=str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const m=iso?[null,iso[2],iso[3],iso[1],iso[4],iso[5],iso[6]]
+             :str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if(!m) return null;
-  const mo=m[1].padStart(2,'0'), da=m[2].padStart(2,'0'), yr=m[3];
-  const h=+m[4], mi=+m[5], se=+(m[6]||0);
+  const mo=String(m[1]).padStart(2,'0'), da=String(m[2]).padStart(2,'0'), yr=m[3];
+  let h=+m[4]; const mi=+m[5], se=+(m[6]||0);
+  const ap=str.match(/\b(AM|PM)\b/i);
+  if(ap){ const pm=ap[1].toUpperCase()==='PM'; if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; }
   return {date:yr+'-'+mo+'-'+da, mins:h*60+mi, sec:h*3600+mi*60+se};
 }
 function productOf(s){
@@ -4955,16 +5321,16 @@ function parseTopstepTrades(lines,map){
   const rows=[];
   for(let i=1;i<lines.length;i++){
     const r=splitCSVLine(lines[i]);
-    const inS=parseFillStamp(pick(r,map,['EnteredAt','Entered At']));
-    const outS=parseFillStamp(pick(r,map,['ExitedAt','Exited At']));
+    const inS=parseFillStamp(pick(r,map,['EnteredAt','Entered At','Entry time']));    // [v5.5.0] + NinjaTrader Trades grid
+    const outS=parseFillStamp(pick(r,map,['ExitedAt','Exited At','Exit time']));
     if(!inS||!outS) continue;
-    const prod=productOf(pick(r,map,['ContractName','Contract','Product','Product Description']));
-    const typ=pick(r,map,['Type','Side','B/S']).toUpperCase();
+    const prod=productOf(pick(r,map,['ContractName','Contract','Product','Product Description','Instrument']));
+    const typ=pick(r,map,['Type','Side','B/S','Market pos.']).toUpperCase();
     const dir=typ.indexOf('SHORT')>=0||typ.indexOf('SELL')>=0?-1:
               (typ.indexOf('LONG')>=0||typ.indexOf('BUY')>=0?1:0);
-    const qty=parseFloat(pick(r,map,['Size','Quantity','filledQty'])||'0');
-    const inPx=parseFloat(pick(r,map,['EntryPrice','Entry Price'])||'');
-    const outPx=parseFloat(pick(r,map,['ExitPrice','Exit Price'])||'');
+    const qty=parseFloat(pick(r,map,['Size','Quantity','filledQty','Qty'])||'0');
+    const inPx=parseFloat((pick(r,map,['EntryPrice','Entry Price'])||'').replace(/,/g,''));
+    const outPx=parseFloat((pick(r,map,['ExitPrice','Exit Price'])||'').replace(/,/g,''));
     if(!dir||!(qty>0)||!isFinite(inPx)||!isFinite(outPx)) continue;
     rows.push({date:inS.date,mins:inS.mins,sec:inS.sec,
                outMins:outS.mins,outSec:outS.sec,
@@ -4995,7 +5361,8 @@ function parseBrokerCSV(text){
      side and no exit. Testing for the matched shape FIRST matters, because
      TopstepX's Trades file does carry a Type column and would otherwise be read
      as fills that never close. */
-  const matched = map['enteredat']!==undefined && map['exitedat']!==undefined;
+  const matched = (map['enteredat']!==undefined && map['exitedat']!==undefined)
+               || (map['entrytime']!==undefined && map['exittime']!==undefined);   // [v5.5.0] NinjaTrader Trades
   if(matched){
     const m=parseTopstepTrades(lines,map);
     if(m.error) return m;
@@ -5003,21 +5370,21 @@ function parseBrokerCSV(text){
     out.matched=true;
     return out;
   }
-  if(map['bs']===undefined&&map['side']===undefined)
-    return {error:'No B/S, Side, or EnteredAt/ExitedAt columns — this does not look like a TradingView Orders.csv or a TopstepX export.'};
+  if(map['bs']===undefined&&map['side']===undefined&&map['action']===undefined)
+    return {error:'No B/S, Side, Action, or entry/exit time columns — this does not look like a TradingView Orders.csv, a TopstepX export or a NinjaTrader Trades / Executions export.'};
 
   const fills=[],stops=[];
   for(let i=1;i<lines.length;i++){
     const r=splitCSVLine(lines[i]);
     const status=pick(r,map,['Status']).toUpperCase();
-    const side=pick(r,map,['B/S','Side']).toUpperCase();
+    const side=pick(r,map,['B/S','Side','Action']).toUpperCase();   // [v5.5.0] NinjaTrader Executions: Action
     /* [v5.0.1] TopstepX names the same five things differently: ContractName,
        FilledAt, Size, ExecutePrice, StopPrice. Aliases rather than a second
        parser — it is the same fill-level shape underneath. */
     const prod=productOf(pick(r,map,['Product','Contract','Product Description','ContractName']));
     const type=pick(r,map,['Type']).toUpperCase();
     const stopPx=parseFloat(pick(r,map,['Stop Price','decimalStop','StopPrice'])||'');
-    const filledAt=pick(r,map,['Fill Time','FilledAt']);
+    const filledAt=pick(r,map,['Fill Time','FilledAt','Time']);   // [v5.5.0] NinjaTrader Executions: Time
     const stamp=parseFillStamp(filledAt) || parseFillStamp(pick(r,map,['Timestamp','CreatedAt']));
     if(!stamp||!side) continue;
     const dir=side.indexOf('BUY')>=0?1:(side.indexOf('SELL')>=0?-1:0);
@@ -5041,7 +5408,7 @@ function parseBrokerCSV(text){
        either signal alone drops real fills, so accept both. */
     if(status.indexOf('FILLED')<0 && !filledAt) continue;
     const qty=parseFloat(pick(r,map,['filledQty','Filled Qty','Quantity','Size'])||'0');
-    const px=parseFloat(pick(r,map,['avgPrice','Avg Fill Price','decimalFillAvg','ExecutePrice'])||'');
+    const px=parseFloat((pick(r,map,['avgPrice','Avg Fill Price','decimalFillAvg','ExecutePrice','Price'])||'').replace(/,/g,''));
     if(!(qty>0)||!isFinite(px)) continue;
     fills.push({date:stamp.date,mins:stamp.mins,sec:stamp.sec,prod:prod,dir:dir,qty:qty,px:px,type:type});
   }
