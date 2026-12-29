@@ -1,5 +1,14 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.5.0 — 9 Dec 2026
+<!-- EDGEIQ Journal v5.6.0 — 29 Dec 2026
+     v5.6.0 — LESS TYPING, Marc 29 Dec: ten imported rows each wanted seven fields typed. Three ways in that need no typing:
+       1. LADDER TRADE LOG — the CSV the 3BR Risk Ladder downloads. Setup, stop distance, target distance and the reason are
+          written onto the journal rows the ladder trade produced (same day, same side, entry after the ladder was logged and
+          inside its price band). Blank fields only.
+       2. PRICE FILE — a TradingView chart export (1m or finer). MAE, MFE and ran-on are measured from the candles by the same
+          protocol the screen states: wicks, entry fill to exit fill, ran-on to 30 minutes or the end of the killzone.
+       3. FILL MANY ROWS — copy Panel P, F2, location, setup, trigger and WHAT I SAW from one row onto the rows you tick.
+       Nothing here changes a tag, a metric or a rule. Typed values are never overwritten unless the box is ticked.
+     (v5.5.0 notes follow)
      v5.5.0 — LIVE ACCOUNT, Marc 9 Dec: a personal NinjaTrader account with his own money.
        (1) New firm in the catalog: NinjaTrader · Personal futures account · Own capital. No firm rules —
            the hard floor, session stop and max contracts are Marc's. Its balance is COMPUTED: opening
@@ -162,7 +171,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.5.0</title>
+<title>EDGEIQ — Journal v5.6.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -336,7 +345,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.5.0</div>
+    <div class="chip" title="build version">v5.6.0</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -759,6 +768,30 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
 
   <div class="card">
     <div class="card-h"><div class="card-t">TRADES THIS DAY</div><div class="card-n" id="today-sum">—</div></div>
+    <!-- [v5.6.0] FILL MANY ROWS -->
+    <div class="btn-row" style="margin-bottom:7px"><button class="btn sec" id="bulk-btn" onclick="bulkToggle()">FILL MANY ROWS</button></div>
+    <div id="bulk-panel" style="display:none;margin-bottom:8px">
+      <div class="pf warn" style="margin-top:0">
+        <b>1.</b> Tap <b>USE AS SOURCE</b> on the row that is already filled in. <b>2.</b> Tick the rows to fill. <b>3.</b> Choose what to copy. <b>4.</b> APPLY.<br>
+        Panel P and F2 are readings <b>at entry</b>. Copy them only onto rows entered at the same read — the adds of one position — never across the morning.
+      </div>
+      <div id="bulk-fields" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:7px 0;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--lt)">
+        <label><input type="checkbox" class="bf" value="conf" checked/> Panel P</label>
+        <label><input type="checkbox" class="bf" value="f2" checked/> F2</label>
+        <label><input type="checkbox" class="bf" value="loc" checked/> Location</label>
+        <label><input type="checkbox" class="bf" value="setup" checked/> Setup</label>
+        <label><input type="checkbox" class="bf" value="trig" checked/> Trigger</label>
+        <label><input type="checkbox" class="bf" value="SAW"/> What I saw</label>
+        <label><input type="checkbox" id="bulk-over"/> overwrite what is already there</label>
+      </div>
+      <div class="btn-row">
+        <button class="btn sec" onclick="bulkPos()">TICK SAME POSITION</button>
+        <button class="btn sec" onclick="bulkAll()">TICK ALL</button>
+        <button class="btn sec" onclick="bulkClear()">CLEAR TICKS</button>
+        <button class="btn acc" onclick="bulkApply()">APPLY</button>
+      </div>
+      <div id="bulk-status" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gy);margin-top:6px">No source row chosen.</div>
+    </div>
     <div class="tbl">
       <div class="th"><span>IN&ndash;OUT</span><span>DIR</span><span>QTY</span><span>HOLD</span><span>P&amp;L</span><span>P/F2</span><span>SETUP · WINDOW / FLAGS</span><span></span></div>
       <div id="rows"></div>
@@ -1192,6 +1225,21 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     </div>
     <input type="file" id="brokercsv" accept=".csv,text/csv" style="display:none" onchange="doImport(this)"/>
     <div class="help">Trades land on the dates in the file, not on the day you are viewing. <b style="color:var(--y1)">One file is one account.</b> Re-loading replaces only that account's imported trades on those dates — the other account's rows and anything you typed by hand are left alone. That is what lets a two-broker day go in as two files.</div>
+  </div>
+
+  <!-- [v5.6.0] FILL THE REST FROM FILES -->
+  <div class="card">
+    <div class="card-h"><div class="card-t">FILL THE REST FROM FILES</div><div class="card-n">ladder trade log · chart price export</div></div>
+    <div id="fill-status"></div>
+    <div class="help" style="margin-top:0">Import the broker file first, then these. <b style="color:var(--y1)">Ladder trade log</b> — the CSV from the 3BR Risk Ladder's <i>Download this day</i>. It writes the setup, the stop distance, the target distance and your reason onto the rows that ladder trade produced. <b style="color:var(--y1)">Price file</b> — a TradingView chart export of the same instrument, 1-minute or finer (chart menu &rarr; Export chart data). It measures MAE, MFE and ran-on from the candles, by the protocol on the SESSION tab.</div>
+    <div class="btn-row">
+      <button class="btn acc" onclick="document.getElementById('laddercsv').click()">LOAD LADDER TRADE LOG</button>
+      <button class="btn acc" onclick="document.getElementById('pricecsv').click()">LOAD PRICE FILE</button>
+    </div>
+    <label class="nostop" style="margin-top:8px"><input type="checkbox" id="fill-over"/> overwrite values already on the row (off = fill blanks only)</label>
+    <input type="file" id="laddercsv" accept=".csv,text/csv" style="display:none" onchange="doLadderImport(this)"/>
+    <input type="file" id="pricecsv" accept=".csv,text/csv" style="display:none" onchange="doPriceImport(this)"/>
+    <div class="help">What these cannot fill: <b>Panel P, F2 and location at entry</b> — nothing records them but you. Use <b>FILL MANY ROWS</b> on the SESSION tab to copy them across the adds of one position. A candle cannot show what happened inside it, so only candles wholly between your entry and your exit are read — never the candle you entered or exited in. The numbers are therefore <b>floors</b>: the trade went at least that far. A scalp held under two minutes gets only its fills from a 1-minute file; export a <b>10- or 15-second</b> chart to measure those. MAE is capped at the stop distance when a stop is on the row.</div>
   </div>
 
   <div class="card">
@@ -3166,6 +3214,7 @@ function syncCustomOptions(){
 function render(){
   syncCustomOptions();
   const d=day();
+  if(BULK.on&&BULK.view!==VIEW){ bulkReset(); BULK.view=VIEW; }   // [v5.6.0] ticks belong to one day
   document.getElementById('c-clock').textContent=fmtET();
   document.getElementById('d-date').value=VIEW;
   const w=windowAt(etMins()), kz=document.getElementById('c-kz');
@@ -3356,6 +3405,7 @@ function render(){
       +(x.maeR!=null&&x.mae?' · heat '+Math.round(x.maeR*100)+'%':'')
       +(x.capture!=null?' · kept '+Math.round(x.capture*100)+'%':'')
       +(x.postRun?' · ran on '+x.postRun+'pt':'')
+      +(x.excSrc?' · <span style="color:var(--gy)">excursions from '+esc(x.excSrc)+'</span>':'')
       +' · <span style="color:var(--y1)">tap to edit</span>';
     return '<div class="tr'+(x.flags.length?' flagged':'')+(i===EDIT_IX?' editing':'')+'">'
       +'<span onclick="editTrade('+i+')" style="cursor:pointer">'+span+'</span>'
@@ -3368,7 +3418,8 @@ function render(){
         +(sawCount(x)||x.sawVs?'<div class="setupline" style="color:var(--cy1)">saw ('+sawCount(x)+'): '
           +sawList(x).map(([l,v])=>'<b>'+l.toLowerCase()+'</b> '+v).join(' · ')
           +(x.sawVs?' · <span style="color:var(--o1)"><b>against</b> '+x.sawVs+'</span>':'')+'</div>':'')
-        +(x.flags.length?'<div class="flags">'+x.flags.join(' · ')+'</div>':'')+'</span>'
+        +(x.flags.length?'<div class="flags">'+x.flags.join(' · ')+'</div>':'')
+        +(BULK.on?bulkRowHTML(i):'')+'</span>'
       +'<button class="del" title="Delete" onclick="delTrade('+i+')">&times;</button></div>';
   }).join(''):'<div class="empty">No trades on this day.<br>A zero-trade day still counts toward the 30 — close it out below.</div>';
 
@@ -5574,7 +5625,7 @@ function doImport(inp){
          entry minute, direction and size; the broker facts are refreshed from
          the file, the judgement is carried forward. */
       const KEEP=['conf','f2','loc','setup','trig','stopPts','noStop','tp','tact',
-                  'mae','mfe','postRun','exit','grp','override'];
+                  'mae','mfe','postRun','exit','grp','override','excSrc'];
       const held={};
       (d.trades||[]).forEach(t=>{
         if(!(t.imported&&acctIdOf(t,d)===target)) return;
@@ -5630,6 +5681,296 @@ function clearImported(){
   recompute(d); save();
   flashImport(n+' imported trade(s) removed from '+lab+' on '+VIEW+'.',false);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   [v5.6.0] LESS TYPING — three ways to fill a row without typing it.
+   None of these touches a tag, a metric or a rule: they write the same fields
+   the form writes, and recompute() then scores the row exactly as before.
+   ═══════════════════════════════════════════════════════════════════════════ */
+function flashFill(msg,isErr){
+  const el=document.getElementById('fill-status'); if(!el) return;
+  el.innerHTML='<div class="pf '+(isErr?'veto':'ok')+'">'+msg+'</div>';
+  clearTimeout(flashFill._t);
+  flashFill._t=setTimeout(()=>{ el.innerHTML=''; },45000);
+}
+function isBlankV(v){ return v===undefined||v===null||v===''||v===0||v===false; }
+function r4q(x){ return Math.round(x*4)/4; }
+function tSec(t){ return (t.sec!=null)?+t.sec:(+t.mins||0)*60; }
+function tOutSec(t){ return (t.outSec!=null)?+t.outSec:(t.outMins!=null?(+t.outMins)*60+59:null); }
+
+/* ── 1 · LADDER TRADE LOG ─────────────────────────────────────────────────────
+   One ladder row is one planned trade: a side, a set of limit prices, one stop,
+   one target, a setup and a reason. A journal row belongs to it when it is the
+   same day, instrument and side, was entered after the ladder was logged (three
+   minutes of grace for a clock that is slightly off) and before the next ladder
+   trade on that side, within 90 minutes, and — where the fill price is known —
+   was filled between the deepest limit and the stop. After the first such fill,
+   only fills made while that position was still open belong to it. Stop and target distances
+   are measured from THIS row's fill, so a ladder leg filled 20 points better
+   carries a 20-point smaller stop, which is what it actually risked. */
+const LADDER_SETUP={
+  'Setup 2 \u2014 failed break, fade back to STATE':'Failed break against STATE \u2014 fade back to STATE side',
+  'C3 \u2014 15m 3BR with STATE + sweep':'15m 3BR with STATE + sweep',
+  'C2 \u2014 15m 3BR with STATE':'15m 3BR with STATE',
+  'No named setup':'OFF-SYSTEM'
+};
+function parseLadderCSV(text){
+  const lines=String(text).replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()!=='');
+  if(lines.length<2) return {error:'That file has no rows in it.'};
+  const head=splitCSVLine(lines[0]).map(normKey), ix=k=>head.indexOf(k);
+  if(ix('avgentry')<0||ix('stop')<0||ix('side')<0||ix('date')<0)
+    return {error:'This is not a 3BR Risk Ladder trade log \u2014 it needs date, time, side, avg_entry and stop columns.'};
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    const r=splitCSVLine(lines[i]), g=k=>{ const j=ix(k); return j<0?'':String(r[j]==null?'':r[j]).trim(); };
+    const date=g('date'), tm=g('time').match(/^(\d{1,2}):(\d{2})/);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!tm) continue;
+    const side=g('side').toUpperCase().indexOf('SHORT')>=0?'SHORT':'LONG';
+    const legs=g('entries').split('|').map(x=>parseFloat(x)).filter(x=>!isNaN(x));
+    const avg=parseFloat(g('avgentry')), stop=parseFloat(g('stop')), tgt=parseFloat(g('target'));
+    if(isNaN(stop)) continue;
+    if(!legs.length&&!isNaN(avg)) legs.push(avg);
+    rows.push({date:date,sec:(+tm[1])*3600+(+tm[2])*60,label:g('time'),side:side,ins:productOf(g('instrument')||'MNQ'),
+      legs:legs,avg:avg,stop:stop,tgt:isNaN(tgt)?null:tgt,stopPts:parseFloat(g('stoppts'))||0,
+      setup:g('setup'),why:g('reason')});
+  }
+  if(!rows.length) return {error:'No readable trades in that ladder file.'};
+  rows.sort((a,b)=>a.date===b.date?a.sec-b.sec:(a.date<b.date?-1:1));
+  return {rows:rows};
+}
+function ladderOwns(L,next,t){
+  if((t.dir||'')!==L.side||(t.ins||'MNQ')!==L.ins) return false;
+  const es=tSec(t);
+  if(es<L.sec-180||es>L.sec+5400) return false;
+  if(next&&es>=next.sec-180) return false;
+  const px=+t.inPx||0;
+  if(px>0&&L.legs.length){
+    const lo=Math.min.apply(null,L.legs), hi=Math.max.apply(null,L.legs);
+    if(L.side==='SHORT'){ if(px<lo-2||px>L.stop) return false; }
+    else { if(px>hi+2||px<L.stop) return false; }
+  }
+  return true;
+}
+function doLadderImport(inp){
+  const f=inp.files[0]; if(!f) return;
+  const over=!!document.getElementById('fill-over').checked;
+  const r=new FileReader();
+  r.onload=()=>{
+    inp.value='';
+    const res=parseLadderCSV(r.result);
+    if(res.error){ flashFill(res.error,true); return; }
+    let filled=0, rowsHit=0; const miss=[], days=new Set();
+    res.rows.forEach((L,k)=>{
+      const d=DB.days[L.date];
+      const next=res.rows.slice(k+1).find(x=>x.date===L.date&&x.side===L.side&&x.ins===L.ins);
+      /* One ladder trade is one position: take the first fill that fits, then only fills that went
+         on while that position was still open. A fresh entry after it went flat is a new decision,
+         and a new decision needs its own ladder row. */
+      const cand=d?(d.trades||[]).filter(t=>ladderOwns(L,next,t)).sort((a,b)=>tSec(a)-tSec(b)):[];
+      const own=[]; let flatAt=null;
+      cand.forEach(t=>{ const es=tSec(t), xs=tOutSec(t)==null?es:tOutSec(t);
+        if(flatAt===null||es<=flatAt){ own.push(t); flatAt=Math.max(flatAt===null?0:flatAt,xs); } });
+      if(!own.length){ miss.push(L.date.slice(5)+' '+L.label+' '+L.side); return; }
+      rowsHit++; days.add(L.date);
+      const setup=LADDER_SETUP[L.setup]||L.setup;
+      if(setup&&setup!=='OFF-SYSTEM'){
+        const known=Array.from(document.getElementById('t-setup').options).some(o=>o.value===setup);
+        if(!known){ DB.customOpts=DB.customOpts||{}; DB.customOpts['t-setup']=DB.customOpts['t-setup']||[];
+          if(DB.customOpts['t-setup'].indexOf(setup)<0) DB.customOpts['t-setup'].push(setup); }
+      }
+      own.forEach(t=>{
+        let any=false; const px=(+t.inPx>0)?+t.inPx:L.avg;
+        const put=(k2,v)=>{ if(isBlankV(v)) return; if(over||isBlankV(t[k2])){ if(t[k2]!==v){ t[k2]=v; any=true; } } };
+        put('setup',setup);
+        if(!isNaN(px)){
+          const sp=r4q(Math.abs(L.stop-px)); if(sp>0&&!t.noStop) put('stopPts',sp);
+          if(L.tgt!=null){ const tp=r4q(Math.abs(L.tgt-px)); if(tp>0) put('tp',tp); }
+        } else if(L.stopPts>0&&!t.noStop) put('stopPts',r4q(L.stopPts));
+        if(L.why){ const tag='ladder: '+L.why; if(String(t.note||'').indexOf(tag)<0){ t.note=(t.note?t.note+' \u00b7 ':'')+tag; any=true; } }
+        if(any) filled++;
+      });
+      recompute(d);
+    });
+    let msg=res.rows.length+' ladder trade'+(res.rows.length>1?'s':'')+' read. '+rowsHit+' matched journal rows; '+filled+' row'+(filled===1?'':'s')+' filled with setup, stop, target and reason'+(over?' (overwriting)':' (blanks only)')+'.';
+    if(miss.length) msg+=' <b>No journal row matched:</b> '+miss.slice(0,8).map(esc).join(', ')+(miss.length>8?' \u2026':'')+' \u2014 import the broker file for that day first, or the ladder was logged and not filled.';
+    msg+=' Panel P, F2 and location are still yours to fill.';
+    if(days.size) VIEW=Array.from(days).sort().pop();
+    flashFill(msg,rowsHit===0);
+    save();
+  };
+  r.onerror=()=>{ flashFill('That file could not be read.',true); inp.value=''; };
+  r.readAsText(f);
+}
+
+/* ── 2 · PRICE FILE → MAE / MFE / RAN ON ──────────────────────────────────────
+   The protocol on the SESSION tab, applied by arithmetic: 1-minute candles (or
+   finer), wicks, entry fill to exit fill — NOTHING BEFORE, NOTHING AFTER. A candle
+   cannot say what happened inside it, so only candles that lie wholly between the
+   two fills are read, plus the two fill prices themselves. The candle you entered
+   in and the candle you exited in are not read: part of each is before the entry
+   or after the exit, and counting it would credit the trade with a move it was
+   not in. The result is therefore a FLOOR — the trade went at least this far —
+   and on a hold shorter than two candles it is just the fills. A 10- or 15-second
+   export shrinks that blind spot to seconds. Ran-on starts at the first candle
+   after the exit and runs to 30 minutes on or the end of the killzone the exit
+   fell in, whichever is first. MAE is capped at the stop distance. */
+const _etFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const _etOff={};
+function etOfUnix(u){
+  const hk=Math.floor(u/3600);
+  if(_etOff[hk]===undefined){
+    const p={}; _etFmt.formatToParts(new Date(hk*3600000)).forEach(x=>{ p[x.type]=x.value; });
+    const hh=(+p.hour)%24;
+    _etOff[hk]=Date.UTC(+p.year,+p.month-1,+p.day,hh,+p.minute,+p.second)/1000-hk*3600;
+  }
+  const w=new Date((u+_etOff[hk])*1000);
+  const mo=String(w.getUTCMonth()+1).padStart(2,'0'), da=String(w.getUTCDate()).padStart(2,'0');
+  return {date:w.getUTCFullYear()+'-'+mo+'-'+da, sec:w.getUTCHours()*3600+w.getUTCMinutes()*60+w.getUTCSeconds()};
+}
+function parsePriceCSV(text){
+  const lines=String(text).replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()!=='');
+  if(lines.length<3) return {error:'That file has no rows in it.'};
+  const head=splitCSVLine(lines[0]).map(normKey);
+  const it=head.indexOf('time'), ih=head.indexOf('high'), il=head.indexOf('low');
+  if(it<0||ih<0||il<0) return {error:'This is not a chart price export \u2014 it needs time, high and low columns (TradingView: chart menu \u2192 Export chart data).'};
+  const byDay={}, us=[];
+  for(let i=1;i<lines.length;i++){
+    const r=splitCSVLine(lines[i]); const raw=String(r[it]||'').trim();
+    let u=/^\d{9,11}$/.test(raw)?+raw:(/^\d{12,14}$/.test(raw)?Math.floor(+raw/1000):Math.floor(Date.parse(raw)/1000));
+    const h=parseFloat(r[ih]), l=parseFloat(r[il]);
+    if(!isFinite(u)||isNaN(h)||isNaN(l)) continue;
+    const e=etOfUnix(u); (byDay[e.date]=byDay[e.date]||[]).push({s:e.sec,h:h,l:l}); us.push(u);
+  }
+  if(us.length<3) return {error:'No readable candles in that file.'};
+  const diffs=[]; for(let i=1;i<us.length;i++){ const dd=us[i]-us[i-1]; if(dd>0) diffs.push(dd); }
+  diffs.sort((a,b)=>a-b); const step=diffs[Math.floor(diffs.length/2)]||60;
+  if(step>60) return {error:'That file is '+(step>=3600?(step/3600)+'-hour':Math.round(step/60)+'-minute')+' candles. The protocol is the 1-minute chart, wicks \u2014 export from a 1-minute (or finer) chart.'};
+  Object.keys(byDay).forEach(k=>byDay[k].sort((a,b)=>a.s-b.s));
+  return {byDay:byDay,step:step};
+}
+function excursionsFor(t,bars,step){
+  const px=+t.inPx||0, out=+t.outPx||0, es=tSec(t), xs=tOutSec(t);
+  if(!(px>0)||xs==null||xs<es) return null;
+  const long=(t.dir||'LONG')==='LONG';
+  let hi=px, lo=px, n=0, any=false;
+  for(const b of bars){ if(b.s>xs) break; if(b.s+step<=es) continue; any=true;
+    if(b.s>=es&&b.s+step<=xs+1){ n++; if(b.h>hi) hi=b.h; if(b.l<lo) lo=b.l; } }
+  if(!any) return null;                       // the file does not cover this trade at all
+  let mfe=Math.max(0,long?hi-px:px-lo), mae=Math.max(0,long?px-lo:hi-px);
+  if(out>0){ const got=long?out-px:px-out; if(got>mfe) mfe=got; if(-got>mae) mae=-got; }
+  const stop=+t.stopPts||0; let capped=false;
+  if(stop>0&&mae>stop){ mae=stop; capped=true; }
+  let run=null;
+  if(out>0){
+    const w=windowAt(Math.floor(xs/60)); const end=Math.min(xs+1800,(w&&w.b?w.b:1440)*60);
+    let rh=-Infinity, rl=Infinity, m=0;
+    for(const b of bars){ if(b.s<=xs) continue; if(b.s>=end) break; m++; if(b.h>rh) rh=b.h; if(b.l<rl) rl=b.l; }
+    run=m?Math.max(0,long?rh-out:out-rl):0;
+  }
+  return {mae:r4q(mae),mfe:r4q(mfe),run:run==null?null:r4q(run),capped:capped,inside:n};
+}
+function doPriceImport(inp){
+  const f=inp.files[0]; if(!f) return;
+  const over=!!document.getElementById('fill-over').checked;
+  const r=new FileReader();
+  r.onload=()=>{
+    inp.value='';
+    const res=parsePriceCSV(r.result);
+    if(res.error){ flashFill(res.error,true); return; }
+    const src=(res.step>=60?'1m':res.step+'s')+' candles';
+    let done=0, skipped=0, noPx=0, capped=0, seen=0, thin=0; const days=[];
+    Object.keys(res.byDay).sort().forEach(dt=>{
+      const d=DB.days[dt]; if(!d||!(d.trades||[]).length) return;
+      let touched=false;
+      d.trades.forEach(t=>{
+        seen++;
+        if(!(+t.inPx>0)){ noPx++; return; }
+        const has=(+t.mae||0)||(+t.mfe||0)||(+t.postRun||0);
+        if(has&&!over&&!t.excSrc){ skipped++; return; }
+        const e=excursionsFor(t,res.byDay[dt],res.step);
+        if(!e){ return; }
+        t.mae=e.mae; t.mfe=e.mfe; if(e.run!=null) t.postRun=e.run; t.excSrc=src;
+        if(e.capped) capped++; if(e.inside<2) thin++; done++; touched=true;
+      });
+      if(touched){ recompute(d); days.push(dt); }
+    });
+    if(!seen){ flashFill('That file covers '+Object.keys(res.byDay).length+' day(s) and none of them has trades in the journal. Import the broker file first.',true); return; }
+    let msg='Price file read ('+src+'). MAE, MFE and ran-on measured on '+done+' row'+(done===1?'':'s')+(days.length?' across '+days.join(', '):'')+'.';
+    if(skipped) msg+=' '+skipped+' row'+(skipped===1?' was':'s were')+' left alone because you had already typed them \u2014 tick overwrite to replace.';
+    if(noPx) msg+=' '+noPx+' hand-typed row'+(noPx===1?' has':'s have')+' no fill price, so nothing could be measured from it.';
+    if(capped) msg+=' MAE was capped at the stop on '+capped+' row'+(capped===1?'':'s')+'.';
+    msg+=' These are floors: only candles wholly between your entry and exit are read, never the candle you entered or exited in.';
+    if(thin) msg+=' <b>'+thin+' row'+(thin===1?' was':'s were')+' held for less than two candles</b>, so '+(thin===1?'its':'their')+' numbers are just the fills'+(res.step>=60?' \u2014 export a 10- or 15-second chart to measure those.':'.');
+    if(days.length) VIEW=days[days.length-1];
+    flashFill(msg,done===0);
+    save();
+  };
+  r.onerror=()=>{ flashFill('That file could not be read.',true); inp.value=''; };
+  r.readAsText(f);
+}
+
+/* ── 3 · FILL MANY ROWS ───────────────────────────────────────────────────────
+   Ten imported rows that were one read of the panels should not need the same
+   five dropdowns set ten times. One row is the source; the ticked rows take its
+   values. Blank fields only unless told otherwise, and never the numbers that
+   differ row to row — stop, target, P&L, excursions. */
+let BULK={on:false,src:-1,sel:{},view:''};
+const BULK_SAW=['sawPat','sawLead','sawFlow','sawMkt','sawCtx','sawVs'];
+function bulkReset(){ BULK.src=-1; BULK.sel={}; }
+function bulkToggle(){
+  BULK.on=!BULK.on; bulkReset(); BULK.view=VIEW;
+  document.getElementById('bulk-panel').style.display=BULK.on?'':'none';
+  document.getElementById('bulk-btn').textContent=BULK.on?'DONE FILLING ROWS':'FILL MANY ROWS';
+  render();
+}
+function bulkRowHTML(i){
+  const isSrc=BULK.src===i;
+  return '<div class="setupline" style="margin-top:4px" onclick="event.stopPropagation()">'
+    +(isSrc?'<b style="color:var(--acc)">SOURCE ROW</b>'
+      :'<label style="cursor:pointer"><input type="checkbox" '+(BULK.sel[i]?'checked ':'')+'onchange="bulkTick('+i+',this.checked)"/> fill this row</label>'
+       +' \u00b7 <a href="#" style="color:var(--y1)" onclick="bulkSrc('+i+');return false">USE AS SOURCE</a>')
+    +'</div>';
+}
+function bulkSay(){
+  const el=document.getElementById('bulk-status'); if(!el) return;
+  const d=day(), n=Object.keys(BULK.sel).filter(k=>BULK.sel[k]).length, s=d.trades[BULK.src];
+  el.textContent=(s?('Source: '+fmtMins(s.mins)+' '+s.dir+' \u00b7 P '+(s.conf||'\u2014')+' \u00b7 F2 '+(s.f2||'\u2014')+' \u00b7 '+(s.loc||'no location')+' \u00b7 '+(s.setup||'no setup')+' \u00b7 '+(s.trig||'no trigger')):'No source row chosen.')+'  |  '+n+' row'+(n===1?'':'s')+' ticked.';
+}
+function bulkSrc(i){ BULK.src=i; delete BULK.sel[i]; render(); bulkSay(); }
+function bulkTick(i,on){ if(on) BULK.sel[i]=true; else delete BULK.sel[i]; bulkSay(); }
+function bulkAll(){ const d=day(); d.trades.forEach((t,i)=>{ if(i!==BULK.src) BULK.sel[i]=true; }); render(); bulkSay(); }
+function bulkClear(){ BULK.sel={}; render(); bulkSay(); }
+function bulkPos(){
+  const d=day(), s=d.trades[BULK.src];
+  if(!s){ document.getElementById('bulk-status').textContent='Choose the source row first.'; return; }
+  /* Same position = same tag, or — for untagged rows — the same account and side with holding
+     times that overlap the source or anything already linked to it. */
+  const acct=acctIdOf(s,d), linked=[s]; let grew=true;
+  const span=t=>[tSec(t),tOutSec(t)==null?tSec(t):tOutSec(t)];
+  while(grew){ grew=false;
+    d.trades.forEach(t=>{ if(linked.indexOf(t)>=0) return;
+      if(acctIdOf(t,d)!==acct||t.dir!==s.dir||(t.ins||'MNQ')!==(s.ins||'MNQ')) return;
+      const hit=linked.some(x=>{ if(sameGrp(x,t)) return true; const a=span(x), b=span(t); return a[0]<=b[1]&&b[0]<=a[1]; });
+      if(hit){ linked.push(t); grew=true; } });
+  }
+  d.trades.forEach((t,i)=>{ if(i!==BULK.src&&linked.indexOf(t)>=0) BULK.sel[i]=true; });
+  render(); bulkSay();
+}
+function bulkApply(){
+  const d=day(), s=d.trades[BULK.src], st=document.getElementById('bulk-status');
+  if(!s){ st.textContent='Choose the source row first.'; return; }
+  const ids=Object.keys(BULK.sel).filter(k=>BULK.sel[k]).map(Number).filter(i=>d.trades[i]&&i!==BULK.src);
+  if(!ids.length){ st.textContent='Tick at least one row to fill.'; return; }
+  let fields=[]; document.querySelectorAll('#bulk-fields .bf').forEach(c=>{ if(c.checked){ if(c.value==='SAW') fields=fields.concat(BULK_SAW); else fields.push(c.value); } });
+  if(!fields.length){ st.textContent='Choose at least one thing to copy.'; return; }
+  const over=!!document.getElementById('bulk-over').checked; let cells=0, rowsN=0;
+  ids.forEach(i=>{ const t=d.trades[i]; let any=false;
+    fields.forEach(k=>{ if(isBlankV(s[k])) return; if((over||isBlankV(t[k]))&&t[k]!==s[k]){ t[k]=s[k]; cells++; any=true; } });
+    if(any) rowsN++; });
+  recompute(d); BULK.sel={};
+  save().then(()=>{ const e2=document.getElementById('bulk-status'); if(e2) e2.textContent=cells+' field'+(cells===1?'':'s')+' written across '+rowsN+' row'+(rowsN===1?'':'s')+(over?' (overwriting).':' (blanks only).')+' Stop, target, P&L and excursions were not touched.'; });
+}
+
 function flashImport(msg,isErr){
   const el=document.getElementById('imp-status');
   el.innerHTML='<div class="pf '+(isErr?'veto':'ok')+'">'+msg+'</div>';
