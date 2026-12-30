@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<!-- EDGEIQ Journal v5.6.1 — 29 Dec 2026
+<!-- EDGEIQ Journal v5.6.2 — 30 Dec 2026
+     v5.6.2 — PRE-OPEN TIME FIX. A typed time with an hour of 7 or less and no am/pm was read as PM, so that "1:30" means
+       13:30. Editing an imported pre-open row re-read its own "07:27" the same way and saved it as 19:27 AFTER HOURS
+       (30 Dec: three rows). A time written with a two-digit hour ("07:27") is now taken exactly as written; only a
+       one-digit hour with no am/pm ("7:27", "1:30") is still read as afternoon. Nothing else changed.
      v5.6.1 — LADDER MATCHING FIX, same day. v5.6.0 closed a ladder trade's window three minutes before the next ladder
        trade on that side, so two trades logged three minutes apart (10:37 and 10:40 on 29 Dec) left the first with no
        window at all. A journal row now belongs to the LATEST ladder trade logged at or before the minute it was entered;
@@ -175,7 +179,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>EDGEIQ — Journal v5.6.1</title>
+<title>EDGEIQ — Journal v5.6.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -349,7 +353,7 @@ label.lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--gy);le
     <!-- [v4.5] Version in the UI, not just the tab title. After a Pages deploy
          this is the only way to tell at a glance whether the new build is live
          or the browser is serving a cached old one. -->
-    <div class="chip" title="build version">v5.6.1</div>
+    <div class="chip" title="build version">v5.6.2</div>
     <div class="chip" id="c-clock">--:--</div>
     <div class="chip" id="c-kz">WINDOW</div>
     <div class="chip ceil" id="c-ceil">CEIL —</div>
@@ -1842,7 +1846,7 @@ function parseMins(s){
   if(!m) return null;
   let h=+m[1], mi=+m[2], ap=m[3];
   if(ap){ ap=ap.toLowerCase(); if(ap==='pm'&&h<12)h+=12; if(ap==='am'&&h===12)h=0; }
-  else if(h<=7) h+=12;
+  else if(h<=7 && m[1].length===1) h+=12;   // [v5.6.2] "07:27" is 07:27; only "7:27" / "1:30" mean afternoon
   if(h>23||mi>59) return null;
   return h*60+mi;
 }
